@@ -3,8 +3,12 @@ from collections import Counter
 import json
 import math
 from pathlib import Path
+import sys
 
 import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from camera_sequence import build_sequence
 
 folder = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / "fixture"
 data = json.loads((folder / "shots.json").read_text())
@@ -70,59 +74,10 @@ for name in ["mapped.usdc", "refs.usdc", "packed.usdc", "flat.usdc"]:
 
 
 frames = data["frames"]
-first, end = frames[0]["frame"], frames[-1]["frame"] + 1
 width, height = data["size"]
-seq = u.AssetToolsHelpers.get_asset_tools().create_asset(
-    "LS_Probe", "/Game", u.LevelSequence, u.LevelSequenceFactoryNew())
-seq.set_display_rate(u.FrameRate(*data["rate"]))
-seq.set_playback_start(first)
-seq.set_playback_end(end)
-cuts = seq.add_track(u.MovieSceneCameraCutTrack)
-cameras = {}
-bindings = {}
+seq, cameras, cuts = build_sequence(data, "LS_Probe")
 stats = dict(cuts=[], checks=[])
 report["sequencer"] = stats
-
-
-def make_camera(name, samples):
-    actor = actors.spawn_actor_from_class(u.CineCameraActor, u.Vector(), transient=True)
-    actor.set_actor_label(name)
-    component = actor.get_cine_camera_component()
-    film = component.get_editor_property("filmback")
-    film.sensor_width = data["sensor"]
-    film.sensor_height = data["sensor"] * height / width
-    film.sensor_horizontal_offset = samples[0]["shift"][0] * film.sensor_width
-    film.sensor_vertical_offset = samples[0]["shift"][1] * film.sensor_width
-    component.set_editor_property("filmback", film)
-    binding = seq.add_possessable(actor)
-    child = seq.add_possessable(component)
-    child.set_parent(binding)
-    cameras[name] = component
-    bindings[name] = binding
-    transform = binding.add_track(u.MovieScene3DTransformTrack).add_section()
-    lens = child.add_track(u.MovieSceneFloatTrack)
-    lens.set_property_name_and_path("CurrentFocalLength", "CurrentFocalLength")
-    focal = lens.add_section()
-    for section in [transform, focal]:
-        section.set_range(first, end)
-    channels = list(transform.get_all_channels())[:6] + [focal.get_all_channels()[0]]
-    for sample in samples:
-        rot = u.MathLibrary.make_rotation_from_axes(
-            *[u.Vector(*sample[k]) for k in ("forward", "right", "up")])
-        values = sample["origin"] + [rot.roll, rot.pitch, rot.yaw, sample["lens"]]
-        for channel, value in zip(channels, values):
-            channel.add_key(u.FrameNumber(sample["frame"]), value,
-                            interpolation=u.MovieSceneKeyInterpolation.LINEAR)
-
-
-for name in sorted(set(f["name"] for f in frames)):
-    make_camera(name, [f for f in frames if f["name"] == name])
-starts = [f for i, f in enumerate(frames) if i == 0 or f["name"] != frames[i-1]["name"]]
-for i, sample in enumerate(starts):
-    section = cuts.add_section()
-    stop = starts[i + 1]["frame"] if i + 1 < len(starts) else end
-    section.set_range(sample["frame"], stop)
-    section.set_camera_binding_id(seq.get_binding_id(bindings[sample["name"]]))
 for section in cuts.get_sections():
     stats["cuts"].append([section.get_start_frame(), section.get_end_frame()])
 for key, rate in [("rate", seq.get_display_rate()), ("tick", seq.get_tick_resolution())]:

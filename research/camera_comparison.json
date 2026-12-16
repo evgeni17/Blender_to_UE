@@ -1,0 +1,1106 @@
+{
+  "short24": {
+    "control": {
+      "rate": [
+        24,
+        1
+      ],
+      "tick_rate": [
+        24000,
+        1
+      ],
+      "expected_rate": [
+        24,
+        1
+      ],
+      "playback_frames": [
+        101,
+        113
+      ],
+      "playback_ticks": [
+        101000,
+        113000
+      ],
+      "expected_playback_frames": [
+        101,
+        113
+      ],
+      "cuts_frames": [
+        [
+          101,
+          106
+        ],
+        [
+          106,
+          110
+        ],
+        [
+          110,
+          113
+        ]
+      ],
+      "cuts_ticks": [
+        [
+          101000,
+          106000
+        ],
+        [
+          106000,
+          110000
+        ],
+        [
+          110000,
+          113000
+        ]
+      ],
+      "expected_cuts": [
+        [
+          101,
+          106,
+          "CamA"
+        ],
+        [
+          106,
+          110,
+          "CamB"
+        ],
+        [
+          110,
+          113,
+          "CamA"
+        ]
+      ],
+      "cut_seconds": [
+        [
+          4.208333333333333,
+          4.416666666666667
+        ],
+        [
+          4.416666666666667,
+          4.583333333333333
+        ],
+        [
+          4.583333333333333,
+          4.708333333333333
+        ]
+      ],
+      "expected_cut_seconds": [
+        [
+          4.208333333333333,
+          4.416666666666667
+        ],
+        [
+          4.416666666666667,
+          4.583333333333333
+        ],
+        [
+          4.583333333333333,
+          4.708333333333333
+        ]
+      ],
+      "duration_seconds": 0.5,
+      "expected_duration_seconds": 0.5,
+      "first_frame": {
+        "frame": 101,
+        "label": "CamA",
+        "error_px": 0.0003536467297097736,
+        "lens_mm": 32
+      },
+      "last_frame": {
+        "frame": 112,
+        "label": "CamA",
+        "error_px": 0.00007325908661946981,
+        "lens_mm": 51
+      },
+      "samples": 12,
+      "projected_samples": 12,
+      "max_px": 0.0004917946893563075,
+      "first_wrong_camera": null,
+      "wrong_cameras": 0,
+      "first_bad_projection": null,
+      "bad_projections": 0,
+      "timing_correct": true,
+      "passed": true
+    },
+    "bfu": {
+      "rate": [
+        24,
+        1
+      ],
+      "tick_rate": [
+        24000,
+        1
+      ],
+      "expected_rate": [
+        24,
+        1
+      ],
+      "playback_frames": [
+        101,
+        113
+      ],
+      "playback_ticks": [
+        101000,
+        113000
+      ],
+      "expected_playback_frames": [
+        101,
+        113
+      ],
+      "cuts_frames": [
+        [
+          101,
+          106
+        ],
+        [
+          106,
+          110
+        ],
+        [
+          110,
+          113
+        ]
+      ],
+      "cuts_ticks": [
+        [
+          101000,
+          106000
+        ],
+        [
+          106000,
+          110000
+        ],
+        [
+          110000,
+          113000
+        ]
+      ],
+      "expected_cuts": [
+        [
+          101,
+          106,
+          "CamA"
+        ],
+        [
+          106,
+          110,
+          "CamB"
+        ],
+        [
+          110,
+          113,
+          "CamA"
+        ]
+      ],
+      "cut_seconds": [
+        [
+          4.208333333333333,
+          4.416666666666667
+        ],
+        [
+          4.416666666666667,
+          4.583333333333333
+        ],
+        [
+          4.583333333333333,
+          4.708333333333333
+        ]
+      ],
+      "expected_cut_seconds": [
+        [
+          4.208333333333333,
+          4.416666666666667
+        ],
+        [
+          4.416666666666667,
+          4.583333333333333
+        ],
+        [
+          4.583333333333333,
+          4.708333333333333
+        ]
+      ],
+      "duration_seconds": 0.5,
+      "expected_duration_seconds": 0.5,
+      "first_frame": {
+        "frame": 101,
+        "label": "CamA",
+        "error_px": 0.00014204751804400485,
+        "lens_mm": 32
+      },
+      "last_frame": {
+        "frame": 112,
+        "label": "CamA",
+        "error_px": 0.00042720257504526375,
+        "lens_mm": 51
+      },
+      "samples": 12,
+      "projected_samples": 12,
+      "max_px": 0.00042720257504526375,
+      "first_wrong_camera": null,
+      "wrong_cameras": 0,
+      "first_bad_projection": null,
+      "bad_projections": 0,
+      "timing_correct": true,
+      "passed": true
+    },
+    "bfu_timing": {
+      "rate": [
+        24,
+        1
+      ],
+      "tick_rate": [
+        24000,
+        1
+      ],
+      "expected_rate": [
+        24,
+        1
+      ],
+      "playback_frames": [
+        101,
+        113
+      ],
+      "playback_ticks": [
+        101000,
+        113000
+      ],
+      "expected_playback_frames": [
+        101,
+        113
+      ],
+      "cuts_frames": [
+        [
+          101,
+          106
+        ],
+        [
+          106,
+          110
+        ],
+        [
+          110,
+          113
+        ]
+      ],
+      "cuts_ticks": [
+        [
+          101000,
+          106000
+        ],
+        [
+          106000,
+          110000
+        ],
+        [
+          110000,
+          113000
+        ]
+      ],
+      "expected_cuts": [
+        [
+          101,
+          106,
+          "CamA"
+        ],
+        [
+          106,
+          110,
+          "CamB"
+        ],
+        [
+          110,
+          113,
+          "CamA"
+        ]
+      ],
+      "cut_seconds": [
+        [
+          4.208333333333333,
+          4.416666666666667
+        ],
+        [
+          4.416666666666667,
+          4.583333333333333
+        ],
+        [
+          4.583333333333333,
+          4.708333333333333
+        ]
+      ],
+      "expected_cut_seconds": [
+        [
+          4.208333333333333,
+          4.416666666666667
+        ],
+        [
+          4.416666666666667,
+          4.583333333333333
+        ],
+        [
+          4.583333333333333,
+          4.708333333333333
+        ]
+      ],
+      "duration_seconds": 0.5,
+      "expected_duration_seconds": 0.5,
+      "first_frame": {
+        "frame": 101,
+        "label": "CamA",
+        "error_px": 0.00014204751804400485,
+        "lens_mm": 32
+      },
+      "last_frame": {
+        "frame": 112,
+        "label": "CamA",
+        "error_px": 0.00042720257504526375,
+        "lens_mm": 51
+      },
+      "samples": 12,
+      "projected_samples": 12,
+      "max_px": 0.00042720257504526375,
+      "first_wrong_camera": null,
+      "wrong_cameras": 0,
+      "first_bad_projection": null,
+      "bad_projections": 0,
+      "timing_correct": true,
+      "passed": true
+    }
+  },
+  "short23976": {
+    "control": {
+      "rate": [
+        24000,
+        1001
+      ],
+      "tick_rate": [
+        24000,
+        1
+      ],
+      "expected_rate": [
+        24000,
+        1001
+      ],
+      "playback_frames": [
+        101,
+        113
+      ],
+      "playback_ticks": [
+        101101,
+        113113
+      ],
+      "expected_playback_frames": [
+        101,
+        113
+      ],
+      "cuts_frames": [
+        [
+          101,
+          106
+        ],
+        [
+          106,
+          110
+        ],
+        [
+          110,
+          113
+        ]
+      ],
+      "cuts_ticks": [
+        [
+          101101,
+          106106
+        ],
+        [
+          106106,
+          110110
+        ],
+        [
+          110110,
+          113113
+        ]
+      ],
+      "expected_cuts": [
+        [
+          101,
+          106,
+          "CamA"
+        ],
+        [
+          106,
+          110,
+          "CamB"
+        ],
+        [
+          110,
+          113,
+          "CamA"
+        ]
+      ],
+      "cut_seconds": [
+        [
+          4.212541666666667,
+          4.421083333333334
+        ],
+        [
+          4.421083333333334,
+          4.587916666666667
+        ],
+        [
+          4.587916666666667,
+          4.713041666666666
+        ]
+      ],
+      "expected_cut_seconds": [
+        [
+          4.212541666666667,
+          4.421083333333334
+        ],
+        [
+          4.421083333333334,
+          4.587916666666667
+        ],
+        [
+          4.587916666666667,
+          4.713041666666666
+        ]
+      ],
+      "duration_seconds": 0.5005,
+      "expected_duration_seconds": 0.5005,
+      "first_frame": {
+        "frame": 101,
+        "label": "CamA",
+        "error_px": 0.0003536467297097736,
+        "lens_mm": 32
+      },
+      "last_frame": {
+        "frame": 112,
+        "label": "CamA",
+        "error_px": 0.00007325908661946981,
+        "lens_mm": 51
+      },
+      "samples": 12,
+      "projected_samples": 12,
+      "max_px": 0.0004917946893563075,
+      "first_wrong_camera": null,
+      "wrong_cameras": 0,
+      "first_bad_projection": null,
+      "bad_projections": 0,
+      "timing_correct": true,
+      "passed": true
+    },
+    "bfu": {
+      "rate": [
+        24,
+        1
+      ],
+      "tick_rate": [
+        24000,
+        1
+      ],
+      "expected_rate": [
+        24000,
+        1001
+      ],
+      "playback_frames": [
+        101,
+        113
+      ],
+      "playback_ticks": [
+        101000,
+        113000
+      ],
+      "expected_playback_frames": [
+        101,
+        113
+      ],
+      "cuts_frames": [
+        [
+          101,
+          106
+        ],
+        [
+          106,
+          110
+        ],
+        [
+          110,
+          113
+        ]
+      ],
+      "cuts_ticks": [
+        [
+          101000,
+          106000
+        ],
+        [
+          106000,
+          110000
+        ],
+        [
+          110000,
+          113000
+        ]
+      ],
+      "expected_cuts": [
+        [
+          101,
+          106,
+          "CamA"
+        ],
+        [
+          106,
+          110,
+          "CamB"
+        ],
+        [
+          110,
+          113,
+          "CamA"
+        ]
+      ],
+      "cut_seconds": [
+        [
+          4.208333333333333,
+          4.416666666666667
+        ],
+        [
+          4.416666666666667,
+          4.583333333333333
+        ],
+        [
+          4.583333333333333,
+          4.708333333333333
+        ]
+      ],
+      "expected_cut_seconds": [
+        [
+          4.212541666666667,
+          4.421083333333334
+        ],
+        [
+          4.421083333333334,
+          4.587916666666667
+        ],
+        [
+          4.587916666666667,
+          4.713041666666666
+        ]
+      ],
+      "duration_seconds": 0.5,
+      "expected_duration_seconds": 0.5005,
+      "first_frame": {
+        "frame": 101,
+        "label": "CamA",
+        "error_px": 0.00014204751804400485,
+        "lens_mm": 32
+      },
+      "last_frame": {
+        "frame": 112,
+        "label": "CamA",
+        "error_px": 0.00042720257504526375,
+        "lens_mm": 51
+      },
+      "samples": 12,
+      "projected_samples": 12,
+      "max_px": 0.00042720257504526375,
+      "first_wrong_camera": null,
+      "wrong_cameras": 0,
+      "first_bad_projection": null,
+      "bad_projections": 0,
+      "timing_correct": false,
+      "passed": false
+    },
+    "bfu_timing": {
+      "rate": [
+        24000,
+        1001
+      ],
+      "tick_rate": [
+        24000,
+        1
+      ],
+      "expected_rate": [
+        24000,
+        1001
+      ],
+      "playback_frames": [
+        101,
+        113
+      ],
+      "playback_ticks": [
+        101101,
+        113113
+      ],
+      "expected_playback_frames": [
+        101,
+        113
+      ],
+      "cuts_frames": [
+        [
+          101,
+          106
+        ],
+        [
+          106,
+          110
+        ],
+        [
+          110,
+          113
+        ]
+      ],
+      "cuts_ticks": [
+        [
+          101101,
+          106106
+        ],
+        [
+          106106,
+          110110
+        ],
+        [
+          110110,
+          113113
+        ]
+      ],
+      "expected_cuts": [
+        [
+          101,
+          106,
+          "CamA"
+        ],
+        [
+          106,
+          110,
+          "CamB"
+        ],
+        [
+          110,
+          113,
+          "CamA"
+        ]
+      ],
+      "cut_seconds": [
+        [
+          4.212541666666667,
+          4.421083333333334
+        ],
+        [
+          4.421083333333334,
+          4.587916666666667
+        ],
+        [
+          4.587916666666667,
+          4.713041666666666
+        ]
+      ],
+      "expected_cut_seconds": [
+        [
+          4.212541666666667,
+          4.421083333333334
+        ],
+        [
+          4.421083333333334,
+          4.587916666666667
+        ],
+        [
+          4.587916666666667,
+          4.713041666666666
+        ]
+      ],
+      "duration_seconds": 0.5005,
+      "expected_duration_seconds": 0.5005,
+      "first_frame": {
+        "frame": 101,
+        "label": "CamA",
+        "error_px": 0.00014204751804400485,
+        "lens_mm": 32
+      },
+      "last_frame": {
+        "frame": 112,
+        "label": "CamA",
+        "error_px": 0.00042720257504526375,
+        "lens_mm": 51
+      },
+      "samples": 12,
+      "projected_samples": 12,
+      "max_px": 0.00042720257504526375,
+      "first_wrong_camera": null,
+      "wrong_cameras": 0,
+      "first_bad_projection": null,
+      "bad_projections": 0,
+      "timing_correct": true,
+      "passed": true
+    }
+  },
+  "long23976": {
+    "control": {
+      "rate": [
+        24000,
+        1001
+      ],
+      "tick_rate": [
+        24000,
+        1
+      ],
+      "expected_rate": [
+        24000,
+        1001
+      ],
+      "playback_frames": [
+        101,
+        1113
+      ],
+      "playback_ticks": [
+        101101,
+        1114113
+      ],
+      "expected_playback_frames": [
+        101,
+        1113
+      ],
+      "cuts_frames": [
+        [
+          101,
+          1101
+        ],
+        [
+          1101,
+          1110
+        ],
+        [
+          1110,
+          1113
+        ]
+      ],
+      "cuts_ticks": [
+        [
+          101101,
+          1102101
+        ],
+        [
+          1102101,
+          1111110
+        ],
+        [
+          1111110,
+          1114113
+        ]
+      ],
+      "expected_cuts": [
+        [
+          101,
+          1101,
+          "CamA"
+        ],
+        [
+          1101,
+          1110,
+          "CamB"
+        ],
+        [
+          1110,
+          1113,
+          "CamA"
+        ]
+      ],
+      "cut_seconds": [
+        [
+          4.212541666666667,
+          45.920875
+        ],
+        [
+          45.920875,
+          46.29625
+        ],
+        [
+          46.29625,
+          46.421375
+        ]
+      ],
+      "expected_cut_seconds": [
+        [
+          4.212541666666667,
+          45.920875
+        ],
+        [
+          45.920875,
+          46.29625
+        ],
+        [
+          46.29625,
+          46.421375
+        ]
+      ],
+      "duration_seconds": 42.20883333333333,
+      "expected_duration_seconds": 42.20883333333333,
+      "first_frame": {
+        "frame": 101,
+        "label": "CamA",
+        "error_px": 0.0003536467297097736,
+        "lens_mm": 32
+      },
+      "last_frame": {
+        "frame": 1112,
+        "label": "CamA",
+        "error_px": 0.00442191667320549,
+        "lens_mm": 51
+      },
+      "samples": 1012,
+      "projected_samples": 1012,
+      "max_px": 0.00442191667320549,
+      "first_wrong_camera": null,
+      "wrong_cameras": 0,
+      "first_bad_projection": null,
+      "bad_projections": 0,
+      "timing_correct": true,
+      "passed": true
+    },
+    "bfu": {
+      "rate": [
+        24,
+        1
+      ],
+      "tick_rate": [
+        24000,
+        1
+      ],
+      "expected_rate": [
+        24000,
+        1001
+      ],
+      "playback_frames": [
+        101,
+        1113
+      ],
+      "playback_ticks": [
+        101000,
+        1113000
+      ],
+      "expected_playback_frames": [
+        101,
+        1113
+      ],
+      "cuts_frames": [
+        [
+          101,
+          1101
+        ],
+        [
+          1101,
+          1110
+        ],
+        [
+          1110,
+          1113
+        ]
+      ],
+      "cuts_ticks": [
+        [
+          101000,
+          1101000
+        ],
+        [
+          1101000,
+          1110000
+        ],
+        [
+          1110000,
+          1113000
+        ]
+      ],
+      "expected_cuts": [
+        [
+          101,
+          1101,
+          "CamA"
+        ],
+        [
+          1101,
+          1110,
+          "CamB"
+        ],
+        [
+          1110,
+          1113,
+          "CamA"
+        ]
+      ],
+      "cut_seconds": [
+        [
+          4.208333333333333,
+          45.875
+        ],
+        [
+          45.875,
+          46.25
+        ],
+        [
+          46.25,
+          46.375
+        ]
+      ],
+      "expected_cut_seconds": [
+        [
+          4.212541666666667,
+          45.920875
+        ],
+        [
+          45.920875,
+          46.29625
+        ],
+        [
+          46.29625,
+          46.421375
+        ]
+      ],
+      "duration_seconds": 42.166666666666664,
+      "expected_duration_seconds": 42.20883333333333,
+      "first_frame": {
+        "frame": 101,
+        "label": "CamA",
+        "error_px": 0.00014204751804400485,
+        "lens_mm": 32
+      },
+      "last_frame": {
+        "frame": 1112,
+        "label": "CamA",
+        "error_px": 0.004754301076821004,
+        "lens_mm": 51
+      },
+      "samples": 1012,
+      "projected_samples": 1012,
+      "max_px": 0.004754301076821004,
+      "first_wrong_camera": null,
+      "wrong_cameras": 0,
+      "first_bad_projection": null,
+      "bad_projections": 0,
+      "timing_correct": false,
+      "passed": false
+    },
+    "bfu_timing": {
+      "rate": [
+        24000,
+        1001
+      ],
+      "tick_rate": [
+        24000,
+        1
+      ],
+      "expected_rate": [
+        24000,
+        1001
+      ],
+      "playback_frames": [
+        101,
+        1113
+      ],
+      "playback_ticks": [
+        101101,
+        1114113
+      ],
+      "expected_playback_frames": [
+        101,
+        1113
+      ],
+      "cuts_frames": [
+        [
+          101,
+          1101
+        ],
+        [
+          1101,
+          1110
+        ],
+        [
+          1110,
+          1113
+        ]
+      ],
+      "cuts_ticks": [
+        [
+          101101,
+          1102101
+        ],
+        [
+          1102101,
+          1111110
+        ],
+        [
+          1111110,
+          1114113
+        ]
+      ],
+      "expected_cuts": [
+        [
+          101,
+          1101,
+          "CamA"
+        ],
+        [
+          1101,
+          1110,
+          "CamB"
+        ],
+        [
+          1110,
+          1113,
+          "CamA"
+        ]
+      ],
+      "cut_seconds": [
+        [
+          4.212541666666667,
+          45.920875
+        ],
+        [
+          45.920875,
+          46.29625
+        ],
+        [
+          46.29625,
+          46.421375
+        ]
+      ],
+      "expected_cut_seconds": [
+        [
+          4.212541666666667,
+          45.920875
+        ],
+        [
+          45.920875,
+          46.29625
+        ],
+        [
+          46.29625,
+          46.421375
+        ]
+      ],
+      "duration_seconds": 42.20883333333333,
+      "expected_duration_seconds": 42.20883333333333,
+      "first_frame": {
+        "frame": 101,
+        "label": "CamA",
+        "error_px": 0.00014204751804400485,
+        "lens_mm": 32
+      },
+      "last_frame": {
+        "frame": 1112,
+        "label": "CamA",
+        "error_px": 0.004754301076821004,
+        "lens_mm": 51
+      },
+      "samples": 1012,
+      "projected_samples": 1012,
+      "max_px": 0.004754301076821004,
+      "first_wrong_camera": null,
+      "wrong_cameras": 0,
+      "first_bad_projection": null,
+      "bad_projections": 0,
+      "timing_correct": true,
+      "passed": true
+    }
+  }
+}

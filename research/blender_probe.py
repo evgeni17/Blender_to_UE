@@ -4,9 +4,12 @@ import sys
 from pathlib import Path
 
 import bpy
-from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 from pxr import Usd, UsdGeom
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from camera_fixture import build_camera_rig
+from camera_blender import export_cameras, reference, ue
 
 out = Path(sys.argv[sys.argv.index("--") + 1])
 out.mkdir(parents=True, exist_ok=True)
@@ -134,54 +137,14 @@ stage.GetRootLayer().Save()
 summary[path.name] = inspect(path)
 (out / "blender.json").write_text(json.dumps(summary, indent=2))
 
-rig = add("Rig")
-for frame, x in [(101, 0), (112, 1.3)]:
-    rig.location.x = x
-    rig.keyframe_insert("location", frame=frame)
-cams = []
-for name, pos in [("CamA", (1, -8, 3)), ("CamB", (8, -9, 4))]:
-    cam = add(name, bpy.data.cameras.new(name))
-    cam.parent = rig
-    cam.location = pos
-    cam.data.sensor_fit = "HORIZONTAL"
-    cam.data.sensor_width = 36
-    if name == "CamB":
-        cam.data.shift_x, cam.data.shift_y = 0.075, -0.035
-    target = add("Target")
-    target.location = (4, 1, 0.3)
-    constraint = cam.constraints.new("TRACK_TO")
-    constraint.target = target
-    constraint.track_axis = "TRACK_NEGATIVE_Z"
-    constraint.up_axis = "UP_Y"
-    for frame, lens in [(101, 32), (112, 51)]:
-        cam.data.lens = lens
-        cam.data.keyframe_insert("lens", frame=frame)
-    cams.append(cam)
-scene.camera = cams[0]
-for frame, camera in [(101, cams[0]), (106, cams[1]), (110, cams[0])]:
-    scene.timeline_markers.new(camera.name, frame=frame).camera = camera
+build_camera_rig(scene, (101, 106, 110))
 
-# World conversion to match UE's Z-up USD path. Camera basis = forward, right, up.
-def ue(v, scale=1):
-    return [v.x * scale, -v.y * scale, v.z * scale]
-
-
-landmarks = [Vector(v) for v in [(2, 0, 0), (4, 1, 0.6), (5, 1, 0), (3, 2, 1), (6, 3, 0.6)]]
-data = dict(rate=[24000, 1001], size=[1920, 1080], sensor=36,
-            landmarks=[ue(v, 100) for v in landmarks], frames=[], positions=[ue(Vector(v), 100) for v in coords])
-for frame in range(scene.frame_start, scene.frame_end + 1):
-    scene.frame_set(frame)
-    camera = scene.camera.evaluated_get(bpy.context.evaluated_depsgraph_get())
-    matrix = camera.matrix_world
-    x, y, z = matrix.to_3x3().normalized().col
-    pixels = []
-    for point in landmarks:
-        p = world_to_camera_view(scene, camera, point)
-        assert p.z > 0
-        pixels.append([p.x * 1920, (1 - p.y) * 1080])
-    data["frames"].append(dict(frame=frame, name=scene.camera.name, origin=ue(matrix.translation, 100),
-                               shift=[camera.data.shift_x, camera.data.shift_y],
-                               forward=ue(-z), right=ue(x), up=ue(y), lens=camera.data.lens, pixels=pixels))
+data = export_cameras(scene)
+expected = reference(scene)
+data["landmarks"] = [ue(Vector(point), 100) for point in expected["landmarks"]]
+data["positions"] = [ue(Vector(position), 100) for position in coords]
+for camera_data, sample in zip(data["frames"], expected["frames"]):
+    camera_data["pixels"] = sample["pixels"]
 (out / "shots.json").write_text(json.dumps(data, indent=2))
 print(summary)
 print([f["name"] for f in data["frames"]])
