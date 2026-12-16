@@ -1,0 +1,265 @@
+"""Publish Blender's camera timeline as a version 1 cameras.json file."""
+
+import argparse
+from collections import Counter
+from fractions import Fraction
+import json
+from pathlib import Path
+import sys
+from tempfile import NamedTemporaryFile
+from uuid import UUID, uuid4
+
+import bpy
+
+if __package__:
+    from .timing import sequencer_timing
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from timing import sequencer_timing
+
+
+SCENE_ID = "b2ue_scene_id"
+CAMERA_ID = "b2ue_camera_id"
+REGISTRY = "b2ue_camera_registry_v1"
+TRANSITIONS = {"CROSS", "GAMMA_CROSS", "WIPE"}
+
+
+def existing_id(owner, key, counts):
+    value = owner.get(key)
+    if value is None:
+        return str(uuid4())
+    try:
+        if str(UUID(value)) != value:
+            raise ValueError
+    except (ValueError, AttributeError, TypeError) as error:
+        raise ValueError(f"{owner.name_full!r} has an invalid {key}") from error
+    if counts[value] > 1:
+        raise ValueError(f"{owner.name_full!r} shares {key} {value} with another source. Resolve the duplicate ID.")
+    return value
+
+
+def check_vse(scene, first, end):
+    editor = scene.sequence_editor
+    if not editor or not scene.render.use_sequencer:
+        return
+
+    def picture_strips(strips, start, stop):
+        for strip in strips:
+            left = max(start, strip.frame_final_start)
+            right = min(stop, strip.frame_final_end)
+            if strip.mute or strip.type == "SOUND" or left >= right:
+                continue
+            if strip.type == "META":
+                yield from picture_strips(strip.strips, left, right)
+            else:
+                yield strip
+
+    descriptions = []
+    for strip in picture_strips(editor.strips, first, end):
+        kind = strip.type
+        if kind in TRANSITIONS:
+            kind = f"transition {kind}"
+        if strip.type == "SPEED" or len(getattr(strip, "retiming_keys", ()) or ()):
+            kind = f"retiming {kind}"
+        descriptions.append(f"{strip.name!r} ({kind})")
+    if descriptions:
+        raise ValueError("VSE picture strips overlap the export range. Export the camera timeline separately: "
+                         + ", ".join(descriptions))
+
+
+def camera_markers(scene):
+    markers = sorted((m for m in scene.timeline_markers if m.camera), key=lambda m: m.frame)
+    for left, right in zip(markers, markers[1:]):
+        if left.frame == right.frame:
+            raise ValueError(f"Camera markers {left.name!r} and {right.name!r} share frame {left.frame}")
+    return markers
+
+
+def plan_sources(scene, markers):
+    if markers:
+        return [(marker, marker.camera, marker.name) for marker in markers]
+    if scene.camera:
+        return [(None, scene.camera, "Scene camera")]
+    raise ValueError("The scene needs a camera or a camera-bound timeline marker")
+
+
+def get_identities(scene, sources, accept_changes):
+    previous = json.loads(scene.get(REGISTRY, "{}"))
+    linked_before = previous.get("linked_cameras", {})
+    shots_before = previous.get("shots", {})
+    cameras, linked, shots = {}, {}, {}
+    scene_id = existing_id(scene, SCENE_ID, Counter(s.get(SCENE_ID) for s in bpy.data.scenes))
+    properties = [(scene, SCENE_ID, scene_id)]
+    scene_objects = set(scene.objects)
+    camera_counts = Counter(obj.get(CAMERA_ID) for obj in bpy.data.objects if obj.type == "CAMERA")
+
+    for _, camera, _ in sources:
+        if camera in cameras:
+            continue
+        if camera.type != "CAMERA" or camera not in scene_objects:
+            raise ValueError(f"{camera.name_full!r} is not a camera in scene {scene.name_full!r}")
+        if camera.is_editable:
+            camera_id = existing_id(camera, CAMERA_ID, camera_counts)
+            properties.append((camera, CAMERA_ID, camera_id))
+        else:
+            library = camera.library
+            library_path = Path(bpy.path.abspath(library.filepath, library=library.parent)).resolve()
+            key = json.dumps([str(library_path), camera.name_full])
+            camera_id = linked_before.get(key) or str(uuid4())
+            linked[key] = camera_id
+        cameras[camera] = camera_id
+
+    shot_ids = []
+    source_labels = {}
+    for marker, camera, label in sources:
+        key = json.dumps([marker.name, marker.frame, cameras[camera]]) if marker else "scene_camera"
+        shot_id = shots_before.get(key) or str(uuid4())
+        shots[key] = shot_id
+        source_labels[key] = f"{label!r} at frame {marker.frame}" if marker else label
+        shot_ids.append(shot_id)
+
+    if previous and not accept_changes:
+        changed_links = linked_before.keys() != linked.keys()
+        if shots_before.keys() != shots.keys() or changed_links:
+            unmatched = [source_labels[k] for k in shots if k not in shots_before]
+            items = ", ".join(unmatched) or "removed markers or changed linked cameras"
+            raise ValueError(f"Camera or shot identity changed: {items}. "
+                             "Review the edit, then pass --accept-identity-changes to publish it.")
+    if len(set(cameras.values())) != len(cameras) or len(set(shot_ids)) != len(shot_ids):
+        raise ValueError("Camera or shot UUIDs in the scene registry are not unique")
+
+    properties.append((scene, REGISTRY, json.dumps(dict(linked_cameras=linked, shots=shots), sort_keys=True)))
+    return scene_id, cameras, shot_ids, properties
+
+
+def cut_ranges(sources, shot_ids, camera_ids, first, end):
+    # Blender uses the last marker before the playhead, or the earliest marker
+    # when the playhead precedes every camera marker.
+    cuts = [(first, 0)]
+    for index, (marker, _, _) in enumerate(sources):
+        if marker is not None and marker.frame <= first:
+            cuts[0] = (first, index)
+        elif index > 0 and first < marker.frame < end:
+            cuts.append((marker.frame, index))
+
+    stops = [frame for frame, _ in cuts[1:]] + [end]
+    shots = []
+    for (start, index), stop in zip(cuts, stops):
+        _, camera, name = sources[index]
+        shots.append((camera, dict(id=shot_ids[index], name=name, camera_id=camera_ids[camera],
+                                  start_frame=start, end_frame_exclusive=stop)))
+    return shots
+
+
+def ue_vector(vector, scale=1):
+    return [vector.x * scale, -vector.y * scale, vector.z * scale]
+
+
+def sample_camera(scene, camera, frame, centimeters_per_unit):
+    evaluated = camera.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    lens = evaluated.data
+    if lens.type != "PERSP":
+        raise ValueError(f"Camera {camera.name_full!r} has unsupported {lens.type} projection at frame {frame}")
+
+    matrix = evaluated.matrix_world
+    basis = matrix.to_3x3()
+    right, up, back = basis.normalized().col
+    if right.cross(up).dot(back) < 1 - 1e-6 or max(abs(right.dot(up)), abs(right.dot(back)), abs(up.dot(back))) > 1e-6:
+        raise ValueError(f"Camera {camera.name_full!r} has a mirrored, singular or sheared transform at frame {frame}")
+
+    # Camera.view_frame includes sensor fitting, shift and image pixel aspect.
+    window = lens.view_frame(scene=scene)
+    x = [corner.x * lens.lens / -corner.z for corner in window]
+    y = [corner.y * lens.lens / -corner.z for corner in window]
+    film = dict(width_mm=max(x) - min(x), height_mm=max(y) - min(y),
+                offset_x_mm=(max(x) + min(x)) / 2, offset_y_mm=(max(y) + min(y)) / 2)
+    return dict(frame=frame, position_cm=ue_vector(matrix.translation, centimeters_per_unit),
+                forward=ue_vector(-back), right=ue_vector(right), up=ue_vector(up),
+                focal_length_mm=lens.lens, filmback=film)
+
+
+def build_publication(scene, accept_changes=False):
+    first, end = scene.frame_start, scene.frame_end + 1
+    render = scene.render
+    fps = Fraction(render.fps) / Fraction(f"{render.fps_base:.7g}")
+    sequencer_timing(fps.numerator, fps.denominator, first, end)
+    pixels = Fraction(f"{render.pixel_aspect_x:.7g}") / Fraction(f"{render.pixel_aspect_y:.7g}")
+    image = dict(width=max(1, render.resolution_x * render.resolution_percentage // 100),
+                 height=max(1, render.resolution_y * render.resolution_percentage // 100),
+                 pixel_aspect=dict(numerator=pixels.numerator, denominator=pixels.denominator))
+    check_vse(scene, first, end)
+    sources = plan_sources(scene, camera_markers(scene))
+    scene_id, camera_ids, shot_ids, properties = get_identities(scene, sources, accept_changes)
+    cuts = cut_ranges(sources, shot_ids, camera_ids, first, end)
+
+    centimeters = 100 if scene.unit_settings.system == "NONE" else 100 * scene.unit_settings.scale_length
+    cameras = {}
+    initial_frame, subframe, initial_camera = scene.frame_current, scene.frame_subframe, scene.camera
+    try:
+        for camera, shot in cuts:
+            entry = cameras.setdefault(camera, dict(id=camera_ids[camera], name=camera.name, samples=[]))
+            for frame in range(shot["start_frame"], shot["end_frame_exclusive"]):
+                scene.frame_set(frame)
+                entry["samples"].append(sample_camera(scene, camera, frame, centimeters))
+    finally:
+        scene.frame_set(initial_frame, subframe=subframe)
+        scene.camera = initial_camera
+
+    timeline = dict(fps=dict(numerator=fps.numerator, denominator=fps.denominator),
+                    start_frame=first, end_frame_exclusive=end)
+    data = dict(format="b2ue.cameras", version=1, scene_id=scene_id, coordinate_system="unreal_world_cm",
+                timeline=timeline, image=image, cameras=list(cameras.values()), shots=[shot for _, shot in cuts])
+    return data, [(owner, key, value) for owner, key, value in properties if owner.get(key) != value]
+
+
+def publish(scene, destination, *, save_ids=False, accept_changes=False):
+    source = Path(bpy.data.filepath).resolve()
+    if not bpy.data.filepath or not scene.is_editable:
+        raise ValueError("Open a saved, editable Blender scene before publishing cameras")
+    if destination == source or destination.suffix.lower() != ".json":
+        raise ValueError("Choose a .json output path separate from the Blender file")
+    data, changes = build_publication(scene, accept_changes)
+    if changes and not save_ids:
+        raise ValueError("Publication needs to save stable IDs in the .blend. Pass --save-ids to save them.")
+
+    payload = json.dumps(data, indent=2, allow_nan=False) + "\n"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    file = NamedTemporaryFile(mode="w", encoding="utf-8", dir=destination.parent, delete=False)
+    temporary = Path(file.name)
+    try:
+        with file:
+            file.write(payload)
+        if changes:
+            previous = [(owner, key, owner.get(key)) for owner, key, _ in changes]
+            try:
+                for owner, key, value in changes:
+                    owner[key] = value
+                if bpy.ops.wm.save_mainfile() != {"FINISHED"}:
+                    raise ValueError(f"Could not save stable IDs in {source}")
+            except Exception:
+                for owner, key, value in reversed(previous):
+                    if value is None:
+                        if key in owner:
+                            del owner[key]
+                    else:
+                        owner[key] = value
+                raise
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=lambda path: Path(path).resolve())
+    parser.add_argument("--save-ids", action="store_true", help="Save new camera and shot IDs in the source .blend")
+    parser.add_argument("--accept-identity-changes", action="store_true",
+                        help="Acknowledge changes to the previously published marker or linked camera identities")
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+    data = publish(bpy.context.scene, args.output, save_ids=args.save_ids, accept_changes=args.accept_identity_changes)
+    print(f"Published {len(data['cameras'])} cameras and {len(data['shots'])} shots to {args.output}")
+
+
+if __name__ == "__main__":
+    main()
