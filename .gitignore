@@ -1,0 +1,16 @@
+# Локальные настройки и рабочие сцены
+.DS_Store
+/AGENTS.md
+/blender_test/
+*.blend
+*.blend[0-9]*
+*.blend@
+__pycache__/
+*.py[cod]
+
+# Файлы временного тестового проекта
+/research/fixture/
+/research/Content/
+/research/DerivedDataCache/
+/research/Intermediate/
+/research/Saved/
