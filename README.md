@@ -17,7 +17,7 @@
 
 Тест UE выполнялся с NullRHI. Визуальное совпадение Workbench и рендера UE, производительность на большой сцене и повторное открытие сохранённой карты ещё предстоит проверить.
 
-[План и запуск тестов](PIPELINE.md) · [Blender](research/blender_probe.py) · [Unreal Engine](research/unreal_probe.py) · [Результаты](research/results.json)
+[Пошаговый план](PIPELINE.md#план-работы) · [Запуск тестов](PIPELINE.md#воспроизведение-исследования) · [Blender](research/blender_probe.py) · [Unreal Engine](research/unreal_probe.py) · [Результаты](research/results.json)
 
 ## Готовые решения на GitHub
 
@@ -36,4 +36,4 @@
 
 В ревизии `ea41506` экспортёр записывает `scene.render.fps` и `scene.render.fps_base` по отдельности. Импортёр округляет оба значения до целых. Для Blender с 24 / 1,001 это даёт 24 / 1 вместо 24000 / 1001. За 1000 кадров разница в длительности составит один кадр при 24 fps. Это вывод по исходникам, который стоит воспроизвести на установленной версии. [Экспорт частоты](https://github.com/xavier150/Blender-For-UnrealEngine-Addons/blob/ea415063a014ac519e9f9f80e5e7a4458b2356a2/blender_for_unrealengine/bfu_export_text_files/bfu_export_text_files_sequencer_data.py) · [Округление в импортёре](https://github.com/xavier150/Blender-For-UnrealEngine-Addons/blob/ea415063a014ac519e9f9f80e5e7a4458b2356a2/blender_for_unrealengine/bfu_import_module/sequencer_utils.py#L22) · [Создание секций](https://github.com/xavier150/Blender-For-UnrealEngine-Addons/blob/ea415063a014ac519e9f9f80e5e7a4458b2356a2/blender_for_unrealengine/bfu_import_module/sequencer_import.py)
 
-Следующий эксперимент — прогнать одинаковый монтаж через BFU и наш контрольный скрипт при 24 и 24000/1001 кадра/с. Сравнить частоту в UE, интервалы склеек, проекцию и последний кадр. Если BFU проходит проверку с небольшими правками, использовать его для камер и сосредоточить собственную разработку на геометрии, цвете и обновлении сцены.
+Порядок сравнения BFU и контрольного скрипта, критерии выбора и текущий пункт работы ведём в [плане проекта](PIPELINE.md#план-работы).
