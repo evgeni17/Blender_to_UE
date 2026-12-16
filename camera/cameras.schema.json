@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Blender to Unreal camera publication, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "scene_id", "coordinate_system", "timeline", "image", "cameras", "shots"],
+  "properties": {
+    "format": {
+      "const": "b2ue.cameras"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "scene_id": {
+      "$ref": "#/$defs/id"
+    },
+    "coordinate_system": {
+      "const": "unreal_world_cm"
+    },
+    "timeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fps", "start_frame", "end_frame_exclusive"],
+      "properties": {
+        "fps": {
+          "$ref": "#/$defs/fraction"
+        },
+        "start_frame": {
+          "$ref": "#/$defs/frame"
+        },
+        "end_frame_exclusive": {
+          "$ref": "#/$defs/frame"
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "pixel_aspect"],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "pixel_aspect": {
+          "$ref": "#/$defs/fraction"
+        }
+      }
+    },
+    "cameras": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "samples"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/name"
+          },
+          "samples": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["frame", "position_cm", "forward", "right", "up", "focal_length_mm", "filmback"],
+              "properties": {
+                "frame": {
+                  "$ref": "#/$defs/frame"
+                },
+                "position_cm": {
+                  "$ref": "#/$defs/vector"
+                },
+                "forward": {
+                  "$ref": "#/$defs/vector"
+                },
+                "right": {
+                  "$ref": "#/$defs/vector"
+                },
+                "up": {
+                  "$ref": "#/$defs/vector"
+                },
+                "focal_length_mm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "filmback": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["width_mm", "height_mm", "offset_x_mm", "offset_y_mm"],
+                  "properties": {
+                    "width_mm": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "height_mm": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "offset_x_mm": {
+                      "type": "number"
+                    },
+                    "offset_y_mm": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "camera_id", "start_frame", "end_frame_exclusive"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/name"
+          },
+          "camera_id": {
+            "$ref": "#/$defs/id"
+          },
+          "start_frame": {
+            "$ref": "#/$defs/frame"
+          },
+          "end_frame_exclusive": {
+            "$ref": "#/$defs/frame"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frame": {
+      "type": "integer",
+      "minimum": -2147483648,
+      "maximum": 2147483647
+    },
+    "vector": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "fraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["numerator", "denominator"],
+      "properties": {
+        "numerator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      }
+    }
+  }
+}
