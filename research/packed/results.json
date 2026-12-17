@@ -1,0 +1,69 @@
+{
+  "moved": {
+    "components": 1,
+    "details": {},
+    "max_cm": 1.9e-05,
+    "max_degrees": 0.18154,
+    "placements": 272
+  },
+  "tiles": {
+    "components": 1,
+    "details": {},
+    "max_cm": 1.9e-05,
+    "max_degrees": 0.18154,
+    "placements": 272
+  },
+  "variants": {
+    "components": 7,
+    "details": {
+      "Far": {
+        "cm": 7.6e-05,
+        "degrees": 0.18154,
+        "group": "/World/Group_2"
+      },
+      "Green": {
+        "cm": 1.9e-05,
+        "degrees": 0.18154,
+        "group": "/World/Group_6"
+      },
+      "Mirror": {
+        "cm": 8e-06,
+        "degrees": 0.055657,
+        "group": "/World/Group_0"
+      },
+      "Nested": {
+        "cm": 0.010564,
+        "degrees": 0.184782,
+        "group": "/World/Group_1"
+      },
+      "Override": {
+        "cm": 7.6e-05,
+        "degrees": 0.18154,
+        "group": "/World/Group_3"
+      },
+      "Rotated": {
+        "cm": 0.01087,
+        "degrees": 0.182732,
+        "group": "/World/Group_1"
+      },
+      "Scaled": {
+        "cm": 1e-05,
+        "degrees": 0.136744,
+        "group": "/World/Group_1"
+      },
+      "Shear": {
+        "cm": 2e-05,
+        "degrees": 0.241618,
+        "group": "/World/Group_4"
+      },
+      "UV": {
+        "cm": 1.9e-05,
+        "degrees": 0.18154,
+        "group": "/World/Group_5"
+      }
+    },
+    "max_cm": 0.01087,
+    "max_degrees": 0.241618,
+    "placements": 9
+  }
+}
