@@ -1,0 +1,12 @@
+{
+  "ids": [
+    "gn/Scatter/11",
+    "gn/Scatter/22",
+    "gn/Scatter/33",
+    "object/A",
+    "object/B"
+  ],
+  "frames": 12,
+  "checks": 186,
+  "max_cm": 1.6971362195489516e-05
+}
