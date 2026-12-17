@@ -1,5 +1,6 @@
 """Build the calibration maps and Movie Render Queue in a temporary project."""
 from pathlib import Path
+import json
 import sys
 import unreal as u
 
@@ -29,8 +30,40 @@ def import_chart():
     return mesh
 
 
-def add_job(queue, mesh, material):
-    name = material.get_name()[7:]
+def read_normals(asset, lod):
+    mesh = u.DynamicMesh()
+    result = u.GeometryScript_AssetUtils.copy_mesh_from_static_mesh(
+        asset, mesh, u.GeometryScriptCopyMeshFromAssetOptions(), u.GeometryScriptMeshReadLOD(lod_type=lod))
+    assert result[-1] == u.GeometryScriptOutcomePins.SUCCESS
+    query = u.GeometryScript_MeshQueries
+    triangles = []
+    for i in range(mesh.get_triangle_count()):
+        valid, *points = query.get_triangle_positions(mesh, i)
+        _, *normals, ok = query.get_triangle_normals(mesh, i)
+        assert valid and ok and len(normals) == len(points) == 3
+        # Express both position and normal in Blender axes. Positions stay in cm.
+        triangles.append([dict(point=[p.x, -p.y, p.z], normal=[n.x, -n.y, n.z])
+                          for p, n in zip(points, normals)])
+    return triangles
+
+
+def gray_material():
+    mat = tools.create_asset("M_Gray", folder, u.Material, u.MaterialFactoryNew())
+    mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_DEFAULT_LIT)
+    edit = u.MaterialEditingLibrary
+    for i, (pin, value) in enumerate([(u.MaterialProperty.MP_BASE_COLOR, .5),
+                                      (u.MaterialProperty.MP_ROUGHNESS, 1.),
+                                      (u.MaterialProperty.MP_SPECULAR, 0.)]):
+        scalar = edit.create_material_expression(mat, u.MaterialExpressionConstant, -250, i * 120)
+        scalar.set_editor_property("r", value)
+        assert edit.connect_material_property(scalar, "", pin)
+    edit.recompile_material(mat)
+    assert assets.save_loaded_asset(mat, only_if_is_dirty=False)
+    return mat
+
+
+def add_job(queue, mesh, material, light_axis=None):
+    name = "Light" + light_axis if light_axis else material.get_name()[7:]
     path = folder + "/" + name
     world = saving.new_blank_map(False)
     assert saving.save_map(world, path)
@@ -39,6 +72,14 @@ def add_job(queue, mesh, material):
     component.set_static_mesh(mesh)
     for slot in range(component.get_num_materials()):
         component.set_material(slot, material)
+    if light_axis:
+        # Ray directions (-.8, 0, -.6) and (0, .8, -.6) in Unreal.
+        rotation = u.Rotator(roll=0, pitch=-36.869898, yaw=180 if light_axis == "X" else 90)
+        light = actors.spawn_actor_from_class(u.DirectionalLight, u.Vector(0, 0, 500), rotation)
+        sun = light.get_component_by_class(u.DirectionalLightComponent)
+        sun.set_mobility(u.ComponentMobility.MOVABLE)
+        sun.set_intensity(4.)
+        sun.set_cast_shadows(False)
     actor = actors.spawn_actor_from_class(u.CameraActor, u.Vector(0, 0, 1000),
                                           u.Rotator(roll=0, pitch=-90, yaw=-90))
     camera = actor.get_component_by_class(u.CameraComponent)
@@ -91,5 +132,11 @@ queue = u.MoviePipelineQueue()
 for vertex in (True, False):
     for alpha in (False, True):
         add_job(queue, mesh, make_material(folder, vertex=vertex, translucent=alpha))
+gray = gray_material()
+for axis in ("X", "Y"):
+    add_job(queue, mesh, gray, axis)
+samples = {lod.name: read_normals(mesh, lod)
+           for lod in (u.GeometryScriptLODType.SOURCE_MODEL, u.GeometryScriptLODType.RENDER_DATA)}
+(root / "ue_normals.json").write_text(json.dumps(samples))
 saved, manifest = u.MoviePipelineEditorLibrary.save_queue_to_manifest_file(queue)
 assert saved and manifest

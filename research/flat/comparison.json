@@ -1,0 +1,111 @@
+{
+  "srgb_8bit": {
+    "interior": {
+      "pixels": 498816,
+      "within_3": 498816,
+      "fraction": 1.0,
+      "p95": 1,
+      "max": 1
+    },
+    "rim": {
+      "pixels": 33248,
+      "within_3": 33248,
+      "fraction": 1.0,
+      "p95": 1,
+      "max": 1
+    },
+    "ramp": {
+      "pixels": 104864,
+      "within_3": 104864,
+      "fraction": 1.0,
+      "p95": 1,
+      "max": 1
+    },
+    "diagonal": {
+      "pixels": 1442,
+      "within_3": 1442,
+      "fraction": 1.0,
+      "p95": 1,
+      "max": 1
+    },
+    "triangles": {
+      "pixels": 64030,
+      "within_3": 64030,
+      "fraction": 1.0,
+      "p95": 1,
+      "max": 1
+    }
+  },
+  "normals": {
+    "Blender": {
+      "corner_errors_deg": [
+        1e-06,
+        1e-06,
+        0.0,
+        1e-06,
+        1e-06,
+        0.0
+      ],
+      "split_deg": [
+        50.211003,
+        50.212115
+      ],
+      "max_error_deg": 1e-06
+    },
+    "USD": {
+      "corner_errors_deg": [
+        1e-06,
+        1e-06,
+        0.0,
+        1e-06,
+        1e-06,
+        0.0
+      ],
+      "split_deg": [
+        50.211003,
+        50.212115
+      ],
+      "max_error_deg": 1e-06
+    },
+    "SOURCE_MODEL": {
+      "corner_errors_deg": [
+        1e-06,
+        1e-06,
+        0.0,
+        1e-06,
+        1e-06,
+        0.0
+      ],
+      "split_deg": [
+        50.211003,
+        50.212115
+      ],
+      "max_error_deg": 1e-06
+    },
+    "RENDER_DATA": {
+      "corner_errors_deg": [
+        0.181523,
+        0.181531,
+        0.181532,
+        0.181529,
+        0.18153,
+        0.181526
+      ],
+      "split_deg": [
+        49.982912,
+        49.982912
+      ],
+      "max_error_deg": 0.181532
+    }
+  },
+  "light_gray_8bit": {
+    "X": {
+      "upper_left": 135.71,
+      "lower_right": 182.24
+    },
+    "Y": {
+      "upper_left": 185.33,
+      "lower_right": 133.16
+    }
+  }
+}
