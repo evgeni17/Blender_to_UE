@@ -1,0 +1,15 @@
+{
+  "layer": "Content/Animatics/Combined/Source/geometry.usdc",
+  "metre_cm": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0
+  ],
+  "max_world_cm": 0.0,
+  "shots": 3,
+  "frames": 12,
+  "projections": 180,
+  "max_px": 0.0003074039226724711
+}
