@@ -67,3 +67,9 @@ world, sequence = import_bundle("/path/to/publication", "/Game/Animatics/Combine
 Импорт создаёт новую карту, Sequencer и USD Stage Actor, копирует оба файла в Source рядом с картой и привязывает USD относительно папки проекта. Сохраните текущую карту и выбирайте новую папку. При ошибке после создания карты возможен частичный импорт. Для переноса копируйте всю папку вместе с Source в тот же путь Content другого проекта. Команда доступна через Python, меню импорта камер не менялось.
 
 [Тест переноса через ZIP](../research/combined/README.md)
+
+## Анимация · 6.1–6.2
+
+- Для перемещения жёстких мешей и экземпляров Geometry Nodes с целочисленным b2ue_id используйте [Transform и Visibility](../research/motion/README.md).
+- Для линейного скиннинга используйте `geometry.export_skin.export_skin(path, rig, meshes)` в фоновом Blender и `geometry.import_skin.import_skin(path, folder)` в полном редакторе UE. Возвращаются меш и анимация. Функция `add_clip(sequence, actor, animation, first, end)` создаёт секцию в сохранённой карте. Диапазон задаётся с исключённой правой границей. [Пример с двумя костями и сравнением Geometry Cache](../research/skin/README.md).
+- Оба маршрута пока вызываются из Python. Они не добавляют команды в меню импорта камер.
