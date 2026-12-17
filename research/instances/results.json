@@ -1,0 +1,112 @@
+{
+  "mapped": {
+    "total_actors": 20,
+    "empty": [],
+    "groups": {
+      "linked": {
+        "prototypes": 1,
+        "source": 8,
+        "owners": 1,
+        "meshes": 1,
+        "ordinary": 8,
+        "ism": 0,
+        "instances": 0
+      },
+      "collection": {
+        "prototypes": 1,
+        "source": 8,
+        "owners": 8,
+        "meshes": 1,
+        "ordinary": 8,
+        "ism": 0,
+        "instances": 0
+      },
+      "nodes": {
+        "prototypes": 1,
+        "source": 256,
+        "owners": 1,
+        "meshes": 1,
+        "ordinary": 0,
+        "ism": 1,
+        "instances": 256
+      }
+    }
+  },
+  "flat": {
+    "total_actors": 2,
+    "empty": [
+      {
+        "kind": "StaticMeshComponent",
+        "path": "/root/Scatter/Grid",
+        "owner": "root",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "groups": {
+      "linked": {
+        "prototypes": 1,
+        "source": 8,
+        "owners": 1,
+        "meshes": 1,
+        "ordinary": 8,
+        "ism": 0,
+        "instances": 0
+      },
+      "collection": {
+        "prototypes": 1,
+        "source": 8,
+        "owners": 1,
+        "meshes": 1,
+        "ordinary": 8,
+        "ism": 0,
+        "instances": 0
+      },
+      "nodes": {
+        "prototypes": 1,
+        "source": 256,
+        "owners": 1,
+        "meshes": 1,
+        "ordinary": 256,
+        "ism": 0,
+        "instances": 0
+      }
+    }
+  },
+  "control": {
+    "total_actors": 2,
+    "empty": [],
+    "groups": {
+      "linked": {
+        "prototypes": 1,
+        "source": 8,
+        "owners": 1,
+        "meshes": 1,
+        "ordinary": 8,
+        "ism": 0,
+        "instances": 0
+      },
+      "collection": {
+        "prototypes": 1,
+        "source": 8,
+        "owners": 1,
+        "meshes": 1,
+        "ordinary": 8,
+        "ism": 0,
+        "instances": 0
+      },
+      "nodes": {
+        "prototypes": 1,
+        "source": 256,
+        "owners": 1,
+        "meshes": 1,
+        "ordinary": 256,
+        "ism": 0,
+        "instances": 0
+      }
+    }
+  }
+}
