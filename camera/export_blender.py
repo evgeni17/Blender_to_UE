@@ -178,8 +178,11 @@ def sample_camera(scene, camera, frame, centimeters_per_unit):
                 focal_length_mm=lens.lens, filmback=film)
 
 
-def build_publication(scene, accept_changes=False):
-    first, end = scene.frame_start, scene.frame_end + 1
+def build_publication(scene, accept_changes=False, *, frame_range=None, selected=None):
+    first, last = frame_range if frame_range is not None else (scene.frame_start, scene.frame_end)
+    if first > last:
+        raise ValueError("Start frame must be at or before end frame")
+    end = last + 1
     render = scene.render
     fps = Fraction(render.fps) / Fraction(f"{render.fps_base:.7g}")
     sequencer_timing(fps.numerator, fps.denominator, first, end)
@@ -191,6 +194,12 @@ def build_publication(scene, accept_changes=False):
     sources = plan_sources(scene, camera_markers(scene))
     scene_id, camera_ids, shot_ids, properties = get_identities(scene, sources, accept_changes)
     cuts = cut_ranges(sources, shot_ids, camera_ids, first, end)
+
+    if selected is not None:
+        for camera, shot in cuts:
+            if camera not in selected:
+                raise ValueError(f"Select camera {camera.name_full!r} for frame {shot['start_frame']} "
+                                 "or narrow the export range")
 
     centimeters = 100 if scene.unit_settings.system == "NONE" else 100 * scene.unit_settings.scale_length
     cameras = {}
@@ -212,13 +221,13 @@ def build_publication(scene, accept_changes=False):
     return data, [(owner, key, value) for owner, key, value in properties if owner.get(key) != value]
 
 
-def publish(scene, destination, *, save_ids=False, accept_changes=False):
+def publish(scene, destination, *, save_ids=False, accept_changes=False, frame_range=None, selected=None):
     source = Path(bpy.data.filepath).resolve()
     if not bpy.data.filepath or not scene.is_editable:
         raise ValueError("Open a saved, editable Blender scene before publishing cameras")
     if destination == source or destination.suffix.lower() != ".json":
         raise ValueError("Choose a .json output path separate from the Blender file")
-    data, changes = build_publication(scene, accept_changes)
+    data, changes = build_publication(scene, accept_changes, frame_range=frame_range, selected=selected)
     if changes and not save_ids:
         raise ValueError("Publication needs to save stable IDs in the .blend. Pass --save-ids to save them.")
 
