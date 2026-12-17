@@ -57,10 +57,28 @@ def verify_case(root, name, raster, reopen=False):
     assert sequence.get_playback_start() == first
     assert sequence.get_playback_end() == timeline["end_frame_exclusive"]
     fps = sequence.get_display_rate()
+    rate = fps.numerator / fps.denominator
+    # UE recalculates the transient work range on load, without view padding.
+    assert sequence.get_view_range_start() < first / rate
+    assert sequence.get_view_range_end() > timeline["end_frame_exclusive"] / rate
+    assert sequence.get_work_range_start() <= first / rate + 1e-6
+    assert sequence.get_work_range_end() >= timeline["end_frame_exclusive"] / rate - 1e-6
     assert dict(numerator=fps.numerator, denominator=fps.denominator) == timeline["fps"]
-    cut_track, = sequence.find_tracks_by_type(u.MovieSceneCameraCutTrack)
-    assert [(s.get_start_frame(), s.get_end_frame()) for s in cut_track.get_sections()] == [
-        (s["start_frame"], s["end_frame_exclusive"]) for s in package["shots"]]
+    track, = sequence.find_tracks_by_type(u.MovieSceneCinematicShotTrack)
+    sections = track.get_sections()
+    assert len(sections) == len(package["shots"])
+    for section, shot in zip(sections, package["shots"]):
+        assert (section.get_start_frame(), section.get_end_frame()) == (shot["start_frame"], shot["end_frame_exclusive"])
+        child = section.get_sequence()
+        duration = shot["end_frame_exclusive"] - shot["start_frame"]
+        assert child.get_playback_start() == 0 and child.get_playback_end() == duration
+        assert json.loads(assets.get_metadata_tag(child, "B2UE_Shot")) == shot
+        assert len(child.get_spawnables()) == 1
+        layers = child.find_tracks_by_exact_type(u.MovieSceneSubTrack)
+        assert {layer.get_sections()[0].get_sequence().get_name().split("_")[0] for layer in layers} == {"Animation", "Light", "VFX"}
+        cut_track, = child.find_tracks_by_type(u.MovieSceneCameraCutTrack)
+        cut, = cut_track.get_sections()
+        assert cut.get_start_frame() == 0 and cut.get_end_frame() == duration
     points = [u.Vector(x * 100, -y * 100, z * 100) for x, y, z in case["landmarks"]]
     by_camera = {camera["id"]: {s["frame"]: s for s in camera["samples"]}
                  for camera in package["cameras"]}

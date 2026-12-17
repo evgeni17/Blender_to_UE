@@ -46,7 +46,7 @@ def import_file(filename, folder):
                 for key in ("cameras", "shots"):
                     if isinstance(data.get(key), list):
                         report[key] = len(data[key])
-            import_publication(data, folder, warn=warn)
+            import_publication(data, folder, warn=warn, start_at_zero=True)
             report.update(status="success", map=folder + "/Animatic", sequence=folder + "/LS_Animatic")
         except Exception as error:
             report["error"] = str(error)
@@ -68,7 +68,7 @@ class B2UEImportEntry(u.ToolMenuEntryScript):
     @u.ufunction(override=True)
     def execute(self, context):
         options = B2UEImportOptions()
-        options.content_folder = "/Game/Animatics/Blender"
+        options.content_folder = "/Game/Animatics/Blender_Shots"
         if not choose(options):
             return
         try:

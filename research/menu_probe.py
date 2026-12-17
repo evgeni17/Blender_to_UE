@@ -55,6 +55,13 @@ for payload, reason in [
     assert editor.get_editor_world() == world and not (lab / "Content/Invalid").exists()
 report = run(source, "/Game/AddonTest", "success")
 assert (report["cameras"], report["shots"], report["warning_count"]) == (2, 2, 0)
+master = u.load_asset(report["sequence"])
+assert (master.get_playback_start(), master.get_playback_end()) == (0, 7)
+shots, = master.find_tracks_by_type(u.MovieSceneCinematicShotTrack)
+assert [(s.get_start_frame(), s.get_end_frame()) for s in shots.get_sections()] == [(0, 4), (4, 7)]
+assert len(master.find_tracks_by_type(u.MovieSceneAudioTrack)) == 1
+assert len(master.find_tracks_by_type(u.MovieSceneMediaTrack)) == 1
+assert len(master.find_tracks_by_type(u.MovieSceneLevelVisibilityTrack)) == 2
 world = editor.get_editor_world()
 assert "already contains" in run(source, "/Game/AddonTest", "failed")["error"]
 assert editor.get_editor_world() == world

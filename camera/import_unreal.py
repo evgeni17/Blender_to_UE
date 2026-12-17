@@ -67,9 +67,11 @@ def add_camera(sequence, actor_system, camera):
     component.set_editor_property("filmback", film)
     component.set_editor_property("current_focal_length", first["focal_length_mm"])
 
-    binding = sequence.add_possessable(actor)
+    binding = sequence.add_spawnable_from_instance(actor)
+    binding.set_display_name(camera["name"])
     child = sequence.add_possessable(component)
     child.set_parent(binding)
+    actor_system.destroy_actor(actor)
     transforms = binding.add_track(u.MovieScene3DTransformTrack)
     focal = float_track(child, "CurrentFocalLength", "CurrentFocalLength")
     film_tracks = {
@@ -107,7 +109,45 @@ def add_camera(sequence, actor_system, camera):
     return binding
 
 
-def import_publication(data, content_folder, *, warn=u.log_warning):
+def shot_paths(folder, shots, cameras):
+    used = set()
+    for index, shot in enumerate(shots, 1):
+        label = cameras[shot["camera_id"]]["name"]
+        match = re.fullmatch(r"sh(?:ot)?_?(\d+)(?:[_.]\d+)?", label, re.I)
+        number = int(match[1]) if match and len(match[1]) <= 8 else index * 10
+        take = 1
+        while (number, take) in used:
+            take += 1
+        used.add((number, take))
+        yield f"{folder}/shots/shot{number:04d}/shot_{number:04d}_{take:02d}"
+
+
+def create_sequence(path, fps, tick_rate, first, end):
+    folder, name = path.rsplit("/", 1)
+    tools = u.AssetToolsHelpers.get_asset_tools()
+    seq = tools.create_asset(name, folder, u.LevelSequence, u.LevelSequenceFactoryNew())
+    if not seq:
+        raise RuntimeError(f"Could not create {path}")
+    seq.set_display_rate(u.FrameRate(fps.numerator, fps.denominator))
+    seq.set_tick_resolution(u.FrameRate(tick_rate, 1))
+    seq.set_playback_start(first)
+    seq.set_playback_end(end)
+    margin = max(1, (end - first) * 0.05)
+    start_seconds = float((first - margin) / fps)
+    end_seconds = float((end + margin) / fps)
+    seq.set_work_range_end(end_seconds)
+    seq.set_work_range_start(start_seconds)
+    seq.set_view_range_end(end_seconds)
+    seq.set_view_range_start(start_seconds)
+    return seq
+
+
+def save_sequence(assets, sequence):
+    if not assets.save_loaded_asset(sequence, only_if_is_dirty=False):
+        raise RuntimeError(f"Could not save {sequence.get_path_name()}")
+
+
+def import_publication(data, content_folder, *, warn=u.log_warning, start_at_zero=False):
     fps, tick_rate, square_raster = validate_package(data)
     if not re.fullmatch(r"/Game(?:/[A-Za-z0-9_]+)+", content_folder):
         raise ValueError("Choose a new content folder such as /Game/Animatics/Test")
@@ -117,32 +157,57 @@ def import_publication(data, content_folder, *, warn=u.log_warning):
     if assets.does_asset_exist(map_path) or assets.does_asset_exist(sequence_path):
         raise ValueError(f"{content_folder} already contains the target map or sequence. Use a new folder.")
 
+    cameras = {camera["id"]: camera for camera in data["cameras"]}
+    paths = list(shot_paths(content_folder, data["shots"], cameras))
+    if assets.does_directory_exist(content_folder + "/shots"):
+        raise ValueError(f"{content_folder} already contains a shots folder. Use a new folder.")
+
     saving = u.EditorLoadingAndSavingUtils
     if saving.get_dirty_map_packages():
         raise RuntimeError("Save the currently edited map before importing into a new map")
     world = saving.new_blank_map(False)
     if not world:
         raise RuntimeError("Could not open a new blank map")
-    # Bind possessables only after the level owns its final package path.
     if not saving.save_map(world, map_path):
         raise RuntimeError(f"Could not initialize {map_path}")
 
-    tools = u.AssetToolsHelpers.get_asset_tools()
-    seq = tools.create_asset("LS_Animatic", content_folder, u.LevelSequence, u.LevelSequenceFactoryNew())
-    if not seq:
-        raise RuntimeError(f"Could not create {sequence_path}")
-    seq.set_display_rate(u.FrameRate(fps.numerator, fps.denominator))
-    seq.set_tick_resolution(u.FrameRate(tick_rate, 1))
-    seq.set_playback_start(data["timeline"]["start_frame"])
-    seq.set_playback_end(data["timeline"]["end_frame_exclusive"])
-
+    first = data["timeline"]["start_frame"]
+    end = data["timeline"]["end_frame_exclusive"]
+    offset = first if start_at_zero else 0
+    seq = create_sequence(sequence_path, fps, tick_rate, first - offset, end - offset)
     actor_system = u.get_editor_subsystem(u.EditorActorSubsystem)
-    bindings = {camera["id"]: add_camera(seq, actor_system, camera) for camera in data["cameras"]}
-    cuts = seq.add_track(u.MovieSceneCameraCutTrack)
-    for shot in data["shots"]:
-        section = section_for(cuts, shot["start_frame"], shot["end_frame_exclusive"])
-        section.set_camera_binding_id(seq.get_binding_id(bindings[shot["camera_id"]]))
+    shots = seq.add_track(u.MovieSceneCinematicShotTrack)
+    for shot, path in zip(data["shots"], paths):
+        start, stop = shot["start_frame"], shot["end_frame_exclusive"]
+        duration = stop - start
+        child = create_sequence(path, fps, tick_rate, 0, duration)
+        name = path.rsplit("/", 1)[1]
+        for department in ("Animation", "Light", "VFX"):
+            layer_path = path.rsplit("/", 1)[0] + "/sub/" + department + "_" + name
+            layer = create_sequence(layer_path, fps, tick_rate, 0, duration)
+            save_sequence(assets, layer)
+            track = child.add_track(u.MovieSceneSubTrack)
+            track.set_display_name(department)
+            sub = section_for(track, 0, duration)
+            sub.set_sequence(layer)
+        camera = cameras[shot["camera_id"]]
+        samples = [dict(sample, frame=sample["frame"] - start) for sample in camera["samples"]
+                   if start <= sample["frame"] < stop]
+        binding = add_camera(child, actor_system, dict(camera, samples=samples))
+        cut = section_for(child.add_track(u.MovieSceneCameraCutTrack), 0, duration)
+        cut.set_camera_binding_id(child.get_binding_id(binding))
+        assets.set_metadata_tag(child, "B2UE_Shot", json.dumps(shot))
+        save_sequence(assets, child)
+        section = section_for(shots, start - offset, stop - offset)
+        section.set_sequence(child)
+        section.set_shot_display_name(name)
+        section.set_row_index(1)
 
+    # Reserve editorial tracks. The camera package contains no media or level references.
+    for track_type in (u.MovieSceneMediaTrack, u.MovieSceneAudioTrack,
+                       u.MovieSceneLevelVisibilityTrack, u.MovieSceneLevelVisibilityTrack):
+        seq.add_track(track_type)
+    assets.set_metadata_tag(seq, "B2UE_SourceOffset", str(offset))
     sequence_actor = actor_system.spawn_actor_from_class(u.LevelSequenceActor, u.Vector())
     if not sequence_actor:
         raise RuntimeError("Could not create the level sequence actor")
@@ -152,9 +217,8 @@ def import_publication(data, content_folder, *, warn=u.log_warning):
     assets.set_metadata_tag(seq, "B2UE_Shots", json.dumps(data["shots"]))
     if square_raster != (data["image"]["width"], data["image"]["height"]):
         warn(f"Non-square source pixels. Use {square_raster[0]} x {square_raster[1]} square pixels "
-                      "to preserve the source display aspect.")
-    if not assets.save_loaded_asset(seq, only_if_is_dirty=False):
-        raise RuntimeError(f"Could not save {sequence_path}")
+             "to preserve the source display aspect.")
+    save_sequence(assets, seq)
     if not saving.save_map(world, map_path):
         raise RuntimeError(f"Could not save {map_path}. The new sequence was saved at {sequence_path}.")
     u.log(f"Saved {map_path} and {sequence_path}")
