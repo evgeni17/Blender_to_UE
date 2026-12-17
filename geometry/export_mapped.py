@@ -8,7 +8,7 @@ import bpy
 from pxr import Sdf, Usd, UsdGeom
 
 
-def publish(output, layer="Paint"):
+def publish(output, layer="Paint", *, materials=False):
     if not bpy.app.background or bpy.context.mode != "OBJECT":
         raise RuntimeError("Run in background Blender in Object Mode")
     if output.suffix != ".usdc" or output.exists():
@@ -17,7 +17,8 @@ def publish(output, layer="Paint"):
     with TemporaryDirectory(dir=output.parent) as tmp:
         raw = Path(tmp) / "raw.usdc"
         result = bpy.ops.wm.usd_export(filepath=str(raw), evaluation_mode="VIEWPORT",
-            use_instancing=True, export_materials=False, export_mesh_colors=True,
+            use_instancing=True, export_materials=materials, export_mesh_colors=True,
+            export_uvmaps=True, export_textures_mode="KEEP",
             export_normals=True, export_animation=False, export_cameras=False,
             export_lights=False, convert_world_material=False)
         if result != {"FINISHED"}:
@@ -75,5 +76,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--layer", default="Paint")
+    parser.add_argument("--materials", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
-    print(publish(args.output.resolve(), args.layer))
+    print(publish(args.output.resolve(), args.layer, materials=args.materials))

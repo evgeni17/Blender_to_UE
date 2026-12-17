@@ -1,0 +1,64 @@
+{
+  "triangles": 15,
+  "corners": 45,
+  "groups": {
+    "Source": {
+      "triangles": 1,
+      "instanced": 0,
+      "material": "Warm"
+    },
+    "AltD": {
+      "triangles": 1,
+      "instanced": 0,
+      "material": "Warm"
+    },
+    "Mod0": {
+      "triangles": 1,
+      "instanced": 0,
+      "material": "Warm"
+    },
+    "Mod1": {
+      "triangles": 1,
+      "instanced": 0,
+      "material": "Warm"
+    },
+    "UV": {
+      "triangles": 1,
+      "instanced": 0,
+      "material": "Warm"
+    },
+    "Color": {
+      "triangles": 1,
+      "instanced": 0,
+      "material": "Warm"
+    },
+    "Material": {
+      "triangles": 1,
+      "instanced": 0,
+      "material": "Cool"
+    },
+    "Nested": {
+      "triangles": 1,
+      "instanced": 0,
+      "material": "Warm"
+    },
+    "NestedB": {
+      "triangles": 1,
+      "instanced": 0,
+      "material": "Warm"
+    },
+    "Mixed": {
+      "triangles": 3,
+      "instanced": 2,
+      "material": "Warm"
+    },
+    "Realized": {
+      "triangles": 3,
+      "instanced": 0,
+      "material": "Warm"
+    }
+  },
+  "max_axis_error_cm": 0.0,
+  "max_uv_error": 0.0,
+  "max_rgb_error": 0.0
+}
