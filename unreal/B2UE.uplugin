@@ -1,0 +1,16 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "Blender to Unreal Cameras",
+  "Description": "Import a Blender camera timeline from the Tools menu.",
+  "Category": "Importers",
+  "EnabledByDefault": true,
+  "CanContainContent": true,
+  "SupportedTargetPlatforms": ["Mac", "Win64", "Linux"],
+  "Plugins": [
+    {"Name": "PythonScriptPlugin", "Enabled": true},
+    {"Name": "SequencerScripting", "Enabled": true},
+    {"Name": "EditorScriptingUtilities", "Enabled": true}
+  ]
+}

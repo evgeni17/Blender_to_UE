@@ -107,7 +107,7 @@ def add_camera(sequence, actor_system, camera):
     return binding
 
 
-def import_publication(data, content_folder):
+def import_publication(data, content_folder, *, warn=u.log_warning):
     fps, tick_rate, square_raster = validate_package(data)
     if not re.fullmatch(r"/Game(?:/[A-Za-z0-9_]+)+", content_folder):
         raise ValueError("Choose a new content folder such as /Game/Animatics/Test")
@@ -151,7 +151,7 @@ def import_publication(data, content_folder):
     assets.set_metadata_tag(seq, "B2UE_ReferenceRaster", json.dumps(square_raster))
     assets.set_metadata_tag(seq, "B2UE_Shots", json.dumps(data["shots"]))
     if square_raster != (data["image"]["width"], data["image"]["height"]):
-        u.log_warning(f"Non-square source pixels. Use {square_raster[0]} x {square_raster[1]} square pixels "
+        warn(f"Non-square source pixels. Use {square_raster[0]} x {square_raster[1]} square pixels "
                       "to preserve the source display aspect.")
     if not assets.save_loaded_asset(seq, only_if_is_dirty=False):
         raise RuntimeError(f"Could not save {sequence_path}")
