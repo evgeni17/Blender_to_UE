@@ -1,0 +1,10 @@
+{
+  "patch_max_8bit": 0,
+  "ramp_max_8bit": 1,
+  "split_max_8bit": [
+    0,
+    0
+  ],
+  "angle_deg": 50.211005287041104,
+  "patch_count": 34
+}
