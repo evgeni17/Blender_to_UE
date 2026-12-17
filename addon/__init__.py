@@ -9,13 +9,13 @@ from .export_blender import build_publication, publish
 
 
 class B2UE_Settings(bpy.types.PropertyGroup):
-    directory: StringProperty(name="Folder", subtype="DIR_PATH", default="//publication/")
-    custom: BoolProperty(name="Custom frame range")
-    first: IntProperty(name="Start", default=1, min=-1048574, max=1048574)
-    last: IntProperty(name="End", default=250, min=-1048574, max=1048574)
-    scope: EnumProperty(name="Scope", items=[
-        ("ALL", "Camera timeline", "All cuts in the range"),
-        ("SELECTED", "Selected cameras", "Every cut in the range must use a selected camera"),
+    directory: StringProperty(name="Папка", subtype="DIR_PATH", default="//publication/")
+    custom: BoolProperty(name="Задать диапазон кадров")
+    first: IntProperty(name="Начало", default=1, min=-1048574, max=1048574)
+    last: IntProperty(name="Конец", default=250, min=-1048574, max=1048574)
+    scope: EnumProperty(name="Камеры", items=[
+        ("ALL", "Весь монтаж", "Все планы выбранного диапазона"),
+        ("SELECTED", "Только выделенные", "Выделите все камеры, которые используются в выбранном диапазоне"),
     ])
 
     def options(self, context):
@@ -25,7 +25,8 @@ class B2UE_Settings(bpy.types.PropertyGroup):
 
 class B2UE_OT_check(bpy.types.Operator):
     bl_idname = "b2ue.check_scene"
-    bl_label = "Check Scene"
+    bl_label = "Проверить сцену"
+    bl_description = "Проверить камеры и ресурсы сцены без записи файлов"
 
     def execute(self, context):
         scene = context.scene
@@ -36,52 +37,67 @@ class B2UE_OT_check(bpy.types.Operator):
                 warnings += level == 'WARNING'
             data, changes = build_publication(scene, **scene.b2ue.options(context))
         except (ValueError, RuntimeError, TypeError, OSError) as error:
-            self.report({'ERROR'}, f"{context.scene.name_full} — {error}".replace("--accept-identity-changes", "Accept identity changes"))
+            self.report({'ERROR'}, f"{context.scene.name_full} — {getattr(error, 'ru', error)}")
             return {'CANCELLED'}
-        message = f"{len(data['cameras'])} cameras, {len(data['shots'])} shots, {warnings} warnings (see Info editor)"
+        message = (f"Камер — {len(data['cameras'])}, планов — {len(data['shots'])}, "
+                   f"предупреждений — {warnings}. Подробности в редакторе «Информация»")
         if not bpy.data.filepath or not scene.is_editable:
-            self.report({'WARNING'}, message + ". Save an editable .blend before publishing")
+            self.report({'WARNING'}, message + ". Перед публикацией сохраните сцену в доступный для записи файл .blend")
         else:
-            self.report({'INFO'}, message + (". Publishing requires saving IDs" if changes else ""))
+            self.report({'INFO'}, message + (". Для публикации нужно сохранить новые ID в .blend" if changes else ""))
         return {'FINISHED'}
 
 
 class B2UE_OT_publish(bpy.types.Operator):
     bl_idname = "b2ue.publish_cameras"
-    bl_label = "Publish Cameras"
-    save_ids: BoolProperty(name="Save new IDs and all edits to the .blend", options={'SKIP_SAVE'})
-    accept_changes: BoolProperty(name="Accept identity changes", options={'SKIP_SAVE'})
+    bl_label = "Опубликовать камеры"
+    bl_description = "Записать монтаж камер в cameras.json для импорта в Unreal Engine"
+    save_ids: BoolProperty(
+        name="Сохранить новые ID и все правки в .blend",
+        description="Если нужны новые ID, Blender сохранит весь файл вместе с текущими изменениями",
+        options={'SKIP_SAVE'})
+    accept_changes: BoolProperty(
+        name="Подтвердить изменения камер и планов",
+        description="Разрешить обновление ID после изменения маркеров или связанных камер",
+        options={'SKIP_SAVE'})
 
     def invoke(self, context, event):
-        return context.window_manager.invoke_props_dialog(self, width=420)
+        return context.window_manager.invoke_props_dialog(self, width=480, confirm_text="Опубликовать")
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text="Replace cameras.json in the output folder")
+        folder = context.scene.b2ue.directory
+        destination = Path(bpy.path.abspath(folder)) / "cameras.json"
+        if folder and destination.is_file():
+            layout.label(text="Существующий файл cameras.json будет заменён", icon='ERROR')
+        else:
+            layout.label(text="Файл публикации — cameras.json", icon='FILE')
         layout.prop(self, "save_ids")
+        layout.label(text="При первой публикации включите эту опцию.")
+        layout.separator()
         layout.prop(self, "accept_changes")
+        layout.label(text="Включайте только после предупреждения о смене ID.")
 
     def execute(self, context):
         settings = context.scene.b2ue
         try:
             if not settings.directory.strip():
-                raise ValueError("Choose a publication folder")
+                raise ValueError("Выберите папку для публикации")
             path = Path(bpy.path.abspath(settings.directory))
             if not path.is_absolute():
-                raise ValueError("Use an absolute folder or a // path relative to the saved .blend")
+                raise ValueError("Укажите полный путь или путь от папки сохранённого файла .blend с префиксом //")
             destination = path / "cameras.json"
             data = publish(context.scene, destination, save_ids=self.save_ids,
                            accept_changes=self.accept_changes, **settings.options(context))
         except (ValueError, RuntimeError, TypeError, OSError) as error:
-            self.report({'ERROR'}, f"{context.scene.name_full} — {error}".replace("--save-ids", "Save new IDs").replace(
-                "--accept-identity-changes", "Accept identity changes"))
+            self.report({'ERROR'}, f"{context.scene.name_full} — {getattr(error, 'ru', error)}")
             return {'CANCELLED'}
-        self.report({'INFO'}, f"Published {len(data['shots'])} shots to {destination}")
+        self.report({'INFO'}, f"Опубликовано планов — {len(data['shots'])}. Файл — {destination}")
         return {'FINISHED'}
 
 
 class B2UE_PT_cameras(bpy.types.Panel):
-    bl_label = "Unreal Cameras"
+    bl_label = "Камеры для Unreal"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "B2UE"
@@ -98,7 +114,7 @@ class B2UE_PT_cameras(bpy.types.Panel):
             row.prop(settings, "first")
             row.prop(settings, "last")
         else:
-            layout.label(text=f"Scene frames {scene.frame_start} – {scene.frame_end}")
+            layout.label(text=f"Кадры сцены {scene.frame_start} – {scene.frame_end}")
         layout.operator("b2ue.check_scene")
         layout.operator("b2ue.publish_cameras")
 

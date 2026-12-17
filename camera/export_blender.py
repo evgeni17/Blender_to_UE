@@ -25,6 +25,14 @@ REGISTRY = "b2ue_camera_registry_v1"
 TRANSITIONS = {"CROSS", "GAMMA_CROSS", "WIPE"}
 
 
+class PublicationError(ValueError):
+    """Keep the CLI message stable while providing the Blender UI text."""
+
+    def __init__(self, message, ru):
+        super().__init__(message)
+        self.ru = ru
+
+
 def existing_id(owner, key, counts):
     value = owner.get(key)
     if value is None:
@@ -33,9 +41,13 @@ def existing_id(owner, key, counts):
         if str(UUID(value)) != value:
             raise ValueError
     except (ValueError, AttributeError, TypeError) as error:
-        raise ValueError(f"{owner.name_full!r} has an invalid {key}. Restore the original UUID from a backup") from error
+        raise PublicationError(
+            f"{owner.name_full!r} has an invalid {key}. Restore the original UUID from a backup",
+            f"У {owner.name_full!r} неверный {key}. Восстановите UUID из резервной копии.") from error
     if counts[value] > 1:
-        raise ValueError(f"{owner.name_full!r} shares {key} {value} with another source. Resolve the duplicate ID.")
+        raise PublicationError(
+            f"{owner.name_full!r} shares {key} {value} with another source. Resolve the duplicate ID.",
+            f"У {owner.name_full!r} дублируется {key} {value}. Устраните повтор ID.")
     return value
 
 
@@ -64,15 +76,20 @@ def check_vse(scene, first, end):
             kind = f"retiming {kind}"
         descriptions.append(f"{strip.name!r} ({kind})")
     if descriptions:
-        raise ValueError("VSE picture strips overlap the export range. Export the camera timeline separately: "
-                         + ", ".join(descriptions))
+        strips_ru = ", ".join(descriptions).replace("(transition ", "(переход ").replace("(retiming ", "(изменение скорости ")
+        raise PublicationError(
+            "VSE picture strips overlap the export range. Export the camera timeline separately: "
+                         + ", ".join(descriptions),
+            f"В диапазон попали видеополосы VSE — {strips_ru}. Отключите вывод видеомонтажа для экспорта камер.")
 
 
 def camera_markers(scene):
     markers = sorted((m for m in scene.timeline_markers if m.camera), key=lambda m: m.frame)
     for left, right in zip(markers, markers[1:]):
         if left.frame == right.frame:
-            raise ValueError(f"Camera markers {left.name!r} and {right.name!r} share frame {left.frame}. Move or unbind one marker")
+            raise PublicationError(
+                f"Camera markers {left.name!r} and {right.name!r} share frame {left.frame}. Move or unbind one marker",
+                f"Маркеры {left.name!r} и {right.name!r} стоят на кадре {left.frame}. Переместите один или отвяжите камеру.")
     return markers
 
 
@@ -81,7 +98,9 @@ def plan_sources(scene, markers):
         return [(marker, marker.camera, marker.name) for marker in markers]
     if scene.camera:
         return [(None, scene.camera, "Scene camera")]
-    raise ValueError("The scene needs a camera or a camera-bound timeline marker")
+    raise PublicationError(
+        "The scene needs a camera or a camera-bound timeline marker",
+        "Назначьте камеру сцены или привяжите камеру к маркеру.")
 
 
 def get_identities(scene, sources, accept_changes):
@@ -98,9 +117,13 @@ def get_identities(scene, sources, accept_changes):
         if camera in cameras:
             continue
         if camera.type != "CAMERA" or camera not in scene_objects:
-            raise ValueError(f"{camera.name_full!r} is not a camera in scene {scene.name_full!r}. Bind a camera from this scene")
+            raise PublicationError(
+                f"{camera.name_full!r} is not a camera in scene {scene.name_full!r}. Bind a camera from this scene",
+                f"В сцене {scene.name_full!r} нет камеры {camera.name_full!r}. Привяжите камеру из этой сцены.")
         if camera.is_missing or not camera.data or camera.data.is_missing:
-            raise ValueError(f"{camera.name_full!r} has missing camera data. Relink the source library")
+            raise PublicationError(
+                f"{camera.name_full!r} has missing camera data. Relink the source library",
+                f"Нет данных камеры {camera.name_full!r}. Восстановите связь с библиотекой.")
         if camera.is_editable:
             camera_id = existing_id(camera, CAMERA_ID, camera_counts)
             properties.append((camera, CAMERA_ID, camera_id))
@@ -125,11 +148,16 @@ def get_identities(scene, sources, accept_changes):
         changed_links = linked_before.keys() != linked.keys()
         if shots_before.keys() != shots.keys() or changed_links:
             unmatched = [source_labels[k] for k in shots if k not in shots_before]
+            items_ru = ", ".join(unmatched).replace(" at frame ", " на кадре ") or "удалены маркеры или изменены связанные камеры"
             items = ", ".join(unmatched) or "removed markers or changed linked cameras"
-            raise ValueError(f"Camera or shot identity changed: {items}. "
-                             "Review the edit, then pass --accept-identity-changes to publish it.")
+            raise PublicationError(
+                f"Camera or shot identity changed: {items}. "
+                             "Review the edit, then pass --accept-identity-changes to publish it.",
+                f"Смена ID камер или планов — {items_ru}. Проверьте монтаж и включите «Подтвердить изменения камер и планов».")
     if len(set(cameras.values())) != len(cameras) or len(set(shot_ids)) != len(shot_ids):
-        raise ValueError("Camera or shot UUIDs in the scene registry are not unique. Restore the registry from a backup")
+        raise PublicationError(
+            "Camera or shot UUIDs in the scene registry are not unique. Restore the registry from a backup",
+            "В реестре повторяются ID камер или планов. Восстановите реестр из резервной копии.")
 
     properties.append((scene, REGISTRY, json.dumps(dict(linked_cameras=linked, shots=shots), sort_keys=True)))
     return scene_id, cameras, shot_ids, properties
@@ -167,9 +195,13 @@ def camera_axes(matrix, name, frame):
     # tolerance and remove only that drift before writing a rigid UE rotation.
     if not (determinant >= 1 - 1e-5 and skew <= 1e-5):
         reason = "mirrored" if determinant < 0 else "singular" if determinant == 0 else "sheared"
-        raise ValueError(f"Camera {name!r} has a {reason} transform at frame {frame} "
+        reason_ru = {"mirrored": "зеркальное отражение", "singular": "вырожденная матрица",
+                     "sheared": "перекос осей"}[reason]
+        raise PublicationError(
+            f"Camera {name!r} has a {reason} transform at frame {frame} "
                          f"(normalized determinant {determinant:.7g}, axis error {skew:.7g}). "
-                         "Bake the camera on a rigid transform")
+                         "Bake the camera on a rigid transform",
+            f"Камера {name!r}, кадр {frame} — {reason_ru} (определитель {determinant:.7g}, отклонение осей {skew:.7g}). Запеките движение на камеру без искажений.")
     if skew > 1e-6 or determinant < 1 - 1e-6:
         right, up, back = basis.to_quaternion().to_matrix().col
     return right, up, back
@@ -179,7 +211,9 @@ def sample_camera(scene, camera, frame, centimeters_per_unit):
     evaluated = camera.evaluated_get(bpy.context.evaluated_depsgraph_get())
     lens = evaluated.data
     if lens.type != "PERSP":
-        raise ValueError(f"Camera {camera.name_full!r} has unsupported {lens.type} projection at frame {frame}. Use a perspective camera")
+        raise PublicationError(
+            f"Camera {camera.name_full!r} has unsupported {lens.type} projection at frame {frame}. Use a perspective camera",
+            f"Камера {camera.name_full!r} — проекция {lens.type} на кадре {frame} не поддерживается. Используйте перспективную камеру.")
 
     matrix = evaluated.matrix_world
     right, up, back = camera_axes(matrix, camera.name_full, frame)
@@ -199,26 +233,36 @@ def centimeters_per_unit(scene):
     units = scene.unit_settings
     scale = 100 if units.system == "NONE" else 100 * units.scale_length
     if not isfinite(scale) or scale <= 0:
-        raise ValueError("Set a positive finite Unit Scale in Scene Properties")
+        raise PublicationError(
+            "Set a positive finite Unit Scale in Scene Properties",
+            "Задайте положительный масштаб единиц в свойствах сцены.")
     return scale
 
 
 def build_publication(scene, accept_changes=False, *, frame_range=None, selected=None):
     if scene != bpy.context.scene:
-        raise ValueError("Activate the source scene before sampling its cameras")
+        raise PublicationError(
+            "Activate the source scene before sampling its cameras",
+            "Сделайте исходную сцену активной.")
     first, last = frame_range if frame_range is not None else (scene.frame_start, scene.frame_end)
     if first > last:
-        raise ValueError("Start frame must be at or before end frame")
+        raise PublicationError(
+            "Start frame must be at or before end frame",
+            "Начальный кадр не может быть позже конечного.")
     end = last + 1
     render = scene.render
     centimeters = centimeters_per_unit(scene)
     if not isfinite(render.fps_base) or render.fps_base <= 0 or render.fps <= 0:
-        raise ValueError("Set a positive frame rate and base in Output Properties")
+        raise PublicationError(
+            "Set a positive frame rate and base in Output Properties",
+            "Задайте положительные значения частоты кадров и её базы.")
     fps = Fraction(render.fps) / Fraction(f"{render.fps_base:.7g}")
     try:
         sequencer_timing(fps.numerator, fps.denominator, first, end)
     except ValueError as error:
-        raise ValueError(f"{error}. Check the frame rate ({fps} fps) and shorten the range {first}–{last}") from error
+        raise PublicationError(
+            f"{error}. Check the frame rate ({fps} fps) and shorten the range {first}–{last}",
+            f"Не удалось задать время в Sequencer. Проверьте частоту {fps} кадр/с и сократите диапазон {first}–{last}.") from error
     pixels = Fraction(f"{render.pixel_aspect_x:.7g}") / Fraction(f"{render.pixel_aspect_y:.7g}")
     image = dict(width=max(1, render.resolution_x * render.resolution_percentage // 100),
                  height=max(1, render.resolution_y * render.resolution_percentage // 100),
@@ -231,8 +275,10 @@ def build_publication(scene, accept_changes=False, *, frame_range=None, selected
     if selected is not None:
         for camera, shot in cuts:
             if camera not in selected:
-                raise ValueError(f"Select camera {camera.name_full!r} for frame {shot['start_frame']} "
-                                 "or narrow the export range")
+                raise PublicationError(
+                    f"Select camera {camera.name_full!r} for frame {shot['start_frame']} "
+                                 "or narrow the export range",
+                    f"Выделите камеру {camera.name_full!r} для кадра {shot['start_frame']} или сократите диапазон.")
 
     layer = bpy.context.view_layer
     active = layer.objects.active
@@ -265,12 +311,18 @@ def build_publication(scene, accept_changes=False, *, frame_range=None, selected
 def publish(scene, destination, *, save_ids=False, accept_changes=False, frame_range=None, selected=None):
     source = Path(bpy.data.filepath).resolve()
     if not bpy.data.filepath or not scene.is_editable:
-        raise ValueError("Open a saved, editable Blender scene before publishing cameras")
+        raise PublicationError(
+            "Open a saved, editable Blender scene before publishing cameras",
+            "Сначала сохраните сцену в доступный для записи файл .blend.")
     if destination == source or destination.suffix.lower() != ".json":
-        raise ValueError("Choose a .json output path separate from the Blender file")
+        raise PublicationError(
+            "Choose a .json output path separate from the Blender file",
+            "Укажите отдельный файл .json для публикации.")
     data, changes = build_publication(scene, accept_changes, frame_range=frame_range, selected=selected)
     if changes and not save_ids:
-        raise ValueError("Publication needs to save stable IDs in the .blend. Pass --save-ids to save them.")
+        raise PublicationError(
+            "Publication needs to save stable IDs in the .blend. Pass --save-ids to save them.",
+            "Включите «Сохранить новые ID и все правки в .blend». Будут сохранены все изменения сцены.")
 
     payload = json.dumps(data, indent=2, allow_nan=False) + "\n"
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -285,7 +337,9 @@ def publish(scene, destination, *, save_ids=False, accept_changes=False, frame_r
                 for owner, key, value in changes:
                     owner[key] = value
                 if bpy.ops.wm.save_mainfile() != {"FINISHED"}:
-                    raise ValueError(f"Could not save stable IDs in {source}")
+                    raise PublicationError(
+                        f"Could not save stable IDs in {source}",
+                        f"Не удалось сохранить ID в файле {source}.")
             except Exception:
                 for owner, key, value in reversed(previous):
                     if value is None:

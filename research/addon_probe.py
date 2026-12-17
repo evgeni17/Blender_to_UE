@@ -30,6 +30,8 @@ scene.frame_end = 12
 scene.frame_set(2, subframe=0.5)
 bpy.ops.object.select_all(action="DESELECT")
 a.select_set(True)
+assert bpy.ops.b2ue.publish_cameras.get_rna_type().name == "Опубликовать камеры"
+assert bpy.ops.b2ue.check_scene.get_rna_type().name == "Проверить сцену"
 settings = scene.b2ue
 settings.directory = "//out/"
 settings.custom = True
@@ -41,13 +43,13 @@ rejected(check, "Second")
 settings.last = 7
 assert check() == {'FINISHED'}
 settings.last = 3
-rejected(check, "Start frame")
+rejected(check, "Начальный кадр")
 settings.last = 10
 settings.scope = "ALL"
 bpy.ops.wm.save_as_mainfile(filepath=str(source))
 before = source.read_bytes()
 assert check() == {'FINISHED'}
-rejected(publish, "Save new IDs")
+rejected(publish, "Сохранить новые ID")
 assert source.read_bytes() == before and not output.exists()
 assert "b2ue_scene_id" not in scene and "b2ue_camera_id" not in a
 assert publish(save_ids=True) == {'FINISHED'}
@@ -89,7 +91,7 @@ def restored():
 bpy.app.handlers.frame_change_post.append(disturb_selection)
 try:
     b.data.type = 'ORTHO'
-    rejected(publish, "ORTHO projection at frame 8")
+    rejected(publish, "проекция ORTHO на кадре 8")
     restored()
     assert json.loads(output.read_text()) == data
     b.data.type = 'PERSP'
@@ -130,9 +132,9 @@ layer.update()
 lines = list(inventory(scene))
 report = "\n".join(line for level, line in lines)
 print(report)
-for expected in ("1 cm/unit", "24/1.001", "2/2 camera markers", "Different", "no node group",
-                 "Tint (CORNER, BYTE_COLOR)", "COLLECTION instances", "generates 1 instance",
-                 "missing.png", "linked from"):
+for expected in ("1 см/ед.", "24/1.001", "маркеров с камерой — 2/2", "Different", "группа узлов не задана",
+                 "Tint (CORNER, BYTE_COLOR)", "тип экземпляров COLLECTION", "экземпляров на кадре 2 — 1",
+                 "missing.png", "— библиотека"):
     assert expected in report, expected
 library.rename(lab / "moved.blend")
 assert any(level == 'WARNING' and 'linked.blend' in line for level, line in inventory(scene))

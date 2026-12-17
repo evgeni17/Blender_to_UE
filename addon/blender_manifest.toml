@@ -1,12 +1,12 @@
 schema_version = "1.0.0"
 id = "b2ue_cameras"
-version = "0.2.1"
+version = "0.2.2"
 name = "Blender to Unreal Cameras"
-tagline = "Check camera cuts and publish a timeline for Unreal Sequencer"
+tagline = "Проверка и публикация монтажа камер для Unreal Sequencer"
 maintainer = "Blender to Unreal contributors"
 type = "add-on"
 blender_version_min = "5.3.0"
 license = ["SPDX:GPL-3.0-or-later"]
 
 [permissions]
-files = "Write cameras.json and save approved stable IDs in the source blend file"
+files = "Запись cameras.json и сохранение ID в .blend с вашего согласия"
