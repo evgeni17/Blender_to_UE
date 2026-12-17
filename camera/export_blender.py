@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 from fractions import Fraction
+from math import isfinite
 import json
 from pathlib import Path
 import sys
@@ -32,7 +33,7 @@ def existing_id(owner, key, counts):
         if str(UUID(value)) != value:
             raise ValueError
     except (ValueError, AttributeError, TypeError) as error:
-        raise ValueError(f"{owner.name_full!r} has an invalid {key}") from error
+        raise ValueError(f"{owner.name_full!r} has an invalid {key}. Restore the original UUID from a backup") from error
     if counts[value] > 1:
         raise ValueError(f"{owner.name_full!r} shares {key} {value} with another source. Resolve the duplicate ID.")
     return value
@@ -71,7 +72,7 @@ def camera_markers(scene):
     markers = sorted((m for m in scene.timeline_markers if m.camera), key=lambda m: m.frame)
     for left, right in zip(markers, markers[1:]):
         if left.frame == right.frame:
-            raise ValueError(f"Camera markers {left.name!r} and {right.name!r} share frame {left.frame}")
+            raise ValueError(f"Camera markers {left.name!r} and {right.name!r} share frame {left.frame}. Move or unbind one marker")
     return markers
 
 
@@ -97,7 +98,9 @@ def get_identities(scene, sources, accept_changes):
         if camera in cameras:
             continue
         if camera.type != "CAMERA" or camera not in scene_objects:
-            raise ValueError(f"{camera.name_full!r} is not a camera in scene {scene.name_full!r}")
+            raise ValueError(f"{camera.name_full!r} is not a camera in scene {scene.name_full!r}. Bind a camera from this scene")
+        if camera.is_missing or not camera.data or camera.data.is_missing:
+            raise ValueError(f"{camera.name_full!r} has missing camera data. Relink the source library")
         if camera.is_editable:
             camera_id = existing_id(camera, CAMERA_ID, camera_counts)
             properties.append((camera, CAMERA_ID, camera_id))
@@ -126,7 +129,7 @@ def get_identities(scene, sources, accept_changes):
             raise ValueError(f"Camera or shot identity changed: {items}. "
                              "Review the edit, then pass --accept-identity-changes to publish it.")
     if len(set(cameras.values())) != len(cameras) or len(set(shot_ids)) != len(shot_ids):
-        raise ValueError("Camera or shot UUIDs in the scene registry are not unique")
+        raise ValueError("Camera or shot UUIDs in the scene registry are not unique. Restore the registry from a backup")
 
     properties.append((scene, REGISTRY, json.dumps(dict(linked_cameras=linked, shots=shots), sort_keys=True)))
     return scene_id, cameras, shot_ids, properties
@@ -159,13 +162,13 @@ def sample_camera(scene, camera, frame, centimeters_per_unit):
     evaluated = camera.evaluated_get(bpy.context.evaluated_depsgraph_get())
     lens = evaluated.data
     if lens.type != "PERSP":
-        raise ValueError(f"Camera {camera.name_full!r} has unsupported {lens.type} projection at frame {frame}")
+        raise ValueError(f"Camera {camera.name_full!r} has unsupported {lens.type} projection at frame {frame}. Use a perspective camera")
 
     matrix = evaluated.matrix_world
     basis = matrix.to_3x3()
     right, up, back = basis.normalized().col
     if right.cross(up).dot(back) < 1 - 1e-6 or max(abs(right.dot(up)), abs(right.dot(back)), abs(up.dot(back))) > 1e-6:
-        raise ValueError(f"Camera {camera.name_full!r} has a mirrored, singular or sheared transform at frame {frame}")
+        raise ValueError(f"Camera {camera.name_full!r} has a mirrored, singular or sheared transform at frame {frame}. Bake the camera on a rigid transform")
 
     # Camera.view_frame includes sensor fitting, shift and image pixel aspect.
     window = lens.view_frame(scene=scene)
@@ -178,14 +181,30 @@ def sample_camera(scene, camera, frame, centimeters_per_unit):
                 focal_length_mm=lens.lens, filmback=film)
 
 
+def centimeters_per_unit(scene):
+    units = scene.unit_settings
+    scale = 100 if units.system == "NONE" else 100 * units.scale_length
+    if not isfinite(scale) or scale <= 0:
+        raise ValueError("Set a positive finite Unit Scale in Scene Properties")
+    return scale
+
+
 def build_publication(scene, accept_changes=False, *, frame_range=None, selected=None):
+    if scene != bpy.context.scene:
+        raise ValueError("Activate the source scene before sampling its cameras")
     first, last = frame_range if frame_range is not None else (scene.frame_start, scene.frame_end)
     if first > last:
         raise ValueError("Start frame must be at or before end frame")
     end = last + 1
     render = scene.render
+    centimeters = centimeters_per_unit(scene)
+    if not isfinite(render.fps_base) or render.fps_base <= 0 or render.fps <= 0:
+        raise ValueError("Set a positive frame rate and base in Output Properties")
     fps = Fraction(render.fps) / Fraction(f"{render.fps_base:.7g}")
-    sequencer_timing(fps.numerator, fps.denominator, first, end)
+    try:
+        sequencer_timing(fps.numerator, fps.denominator, first, end)
+    except ValueError as error:
+        raise ValueError(f"{error}. Check the frame rate ({fps} fps) and shorten the range {first}–{last}") from error
     pixels = Fraction(f"{render.pixel_aspect_x:.7g}") / Fraction(f"{render.pixel_aspect_y:.7g}")
     image = dict(width=max(1, render.resolution_x * render.resolution_percentage // 100),
                  height=max(1, render.resolution_y * render.resolution_percentage // 100),
@@ -201,7 +220,9 @@ def build_publication(scene, accept_changes=False, *, frame_range=None, selected
                 raise ValueError(f"Select camera {camera.name_full!r} for frame {shot['start_frame']} "
                                  "or narrow the export range")
 
-    centimeters = 100 if scene.unit_settings.system == "NONE" else 100 * scene.unit_settings.scale_length
+    layer = bpy.context.view_layer
+    active = layer.objects.active
+    selected_before = {obj for obj in layer.objects if obj.select_get(view_layer=layer)}
     cameras = {}
     initial_frame, subframe, initial_camera = scene.frame_current, scene.frame_subframe, scene.camera
     try:
@@ -213,6 +234,12 @@ def build_publication(scene, accept_changes=False, *, frame_range=None, selected
     finally:
         scene.frame_set(initial_frame, subframe=subframe)
         scene.camera = initial_camera
+        for obj in layer.objects:
+            wanted = obj in selected_before
+            if obj.select_get(view_layer=layer) != wanted:
+                obj.select_set(wanted, view_layer=layer)
+        if layer.objects.active != active:
+            layer.objects.active = active
 
     timeline = dict(fps=dict(numerator=fps.numerator, denominator=fps.denominator),
                     start_frame=first, end_frame_exclusive=end)

@@ -62,3 +62,81 @@ output.unlink()
 assert publish() == {'FINISHED'}
 assert json.loads(output.read_text()) == data and source.read_bytes() == before
 print("PASS installed extension, selection, range, consent, restore, reopen, stable IDs")
+
+# Exercise the installed modules, including scene changes from a frame handler.
+from bl_ext.user_default.b2ue_cameras.diagnostics import inventory
+from bl_ext.user_default.b2ue_cameras.export_blender import build_publication
+
+scene = bpy.context.scene
+a, b = scene.camera, scene.objects["Second"]
+layer = bpy.context.view_layer
+layer.objects.active = a
+b.data = b.data.copy()
+
+
+def disturb_selection(current, depsgraph):
+    if current.frame_current >= 8:
+        a.select_set(False)
+        b.select_set(True)
+        layer.objects.active = b
+
+
+def restored():
+    assert (scene.frame_current, scene.frame_subframe, scene.camera) == (2, 0.5, a)
+    assert layer.objects.active == a and bpy.context.selected_objects == [a]
+
+
+bpy.app.handlers.frame_change_post.append(disturb_selection)
+try:
+    b.data.type = 'ORTHO'
+    rejected(publish, "ORTHO projection at frame 8")
+    restored()
+    assert json.loads(output.read_text()) == data
+    b.data.type = 'PERSP'
+    assert publish() == {'FINISHED'}
+    restored()
+finally:
+    bpy.app.handlers.frame_change_post.remove(disturb_selection)
+
+other = bpy.data.scenes.new("Inactive")
+try:
+    build_publication(other)
+except ValueError as error:
+    assert "Activate" in str(error)
+else:
+    raise AssertionError("Inactive scene accepted")
+
+scene.unit_settings.system = 'METRIC'
+scene.unit_settings.scale_length = 0.01
+scene.render.fps, scene.render.fps_base = 24, 1.001
+cube = scene.objects["Cube"]
+cube.modifiers.new("Different", 'SUBSURF').show_render = False
+cube.modifiers.new("Empty", 'NODES')
+cube.data.color_attributes.new("Tint", 'BYTE_COLOR', 'CORNER')
+collection = bpy.data.collections.new("Source")
+collection.objects.link(cube)
+instance = bpy.data.objects.new("Instance", None)
+scene.collection.objects.link(instance)
+instance.instance_type = 'COLLECTION'
+instance.instance_collection = collection
+missing = bpy.data.images.new("Lost texture", 1, 1)
+missing.source = 'FILE'
+missing.filepath = "//missing.png"
+library = lab / "linked.blend"
+bpy.data.libraries.write(str(library), {other})
+with bpy.data.libraries.load(str(library), link=True) as (src, dst):
+    dst.scenes = src.scenes
+layer.update()
+lines = list(inventory(scene))
+report = "\n".join(line for level, line in lines)
+print(report)
+for expected in ("1 cm/unit", "24/1.001", "2/2 camera markers", "Different", "no node group",
+                 "Tint (CORNER, BYTE_COLOR)", "COLLECTION instances", "generates 1 instance",
+                 "missing.png", "linked from"):
+    assert expected in report, expected
+library.rename(lab / "moved.blend")
+assert any(level == 'WARNING' and 'linked.blend' in line for level, line in inventory(scene))
+assert check() == {'FINISHED'}
+strip = scene.sequence_editor_create().strips.new_effect("Overlay", "COLOR", 1, 4, length=3)
+rejected(check, "Overlay")
+print("PASS scene diagnostics and state restoration on success and failure")

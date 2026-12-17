@@ -4,6 +4,7 @@ from pathlib import Path
 import bpy
 from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
 
+from .diagnostics import inventory
 from .export_blender import build_publication, publish
 
 
@@ -29,11 +30,15 @@ class B2UE_OT_check(bpy.types.Operator):
     def execute(self, context):
         scene = context.scene
         try:
+            warnings = 0
+            for level, line in inventory(scene):
+                self.report({level}, line)
+                warnings += level == 'WARNING'
             data, changes = build_publication(scene, **scene.b2ue.options(context))
-        except (ValueError, RuntimeError, TypeError) as error:
-            self.report({'ERROR'}, str(error).replace("--accept-identity-changes", "Accept identity changes"))
+        except (ValueError, RuntimeError, TypeError, OSError) as error:
+            self.report({'ERROR'}, f"{context.scene.name_full} — {error}".replace("--accept-identity-changes", "Accept identity changes"))
             return {'CANCELLED'}
-        message = f"{len(data['cameras'])} cameras, {len(data['shots'])} shots"
+        message = f"{len(data['cameras'])} cameras, {len(data['shots'])} shots, {warnings} warnings (see Info editor)"
         if not bpy.data.filepath or not scene.is_editable:
             self.report({'WARNING'}, message + ". Save an editable .blend before publishing")
         else:
@@ -68,7 +73,7 @@ class B2UE_OT_publish(bpy.types.Operator):
             data = publish(context.scene, destination, save_ids=self.save_ids,
                            accept_changes=self.accept_changes, **settings.options(context))
         except (ValueError, RuntimeError, TypeError, OSError) as error:
-            self.report({'ERROR'}, str(error).replace("--save-ids", "Save new IDs").replace(
+            self.report({'ERROR'}, f"{context.scene.name_full} — {error}".replace("--save-ids", "Save new IDs").replace(
                 "--accept-identity-changes", "Accept identity changes"))
             return {'CANCELLED'}
         self.report({'INFO'}, f"Published {len(data['shots'])} shots to {destination}")
