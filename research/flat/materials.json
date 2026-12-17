@@ -1,0 +1,166 @@
+{
+  "Vertex": {
+    "orange": {
+      "expected": [
+        255,
+        124,
+        0
+      ],
+      "actual": [
+        255,
+        124,
+        0
+      ],
+      "max_error": 0
+    },
+    "cyan": {
+      "expected": [
+        0,
+        188,
+        255
+      ],
+      "actual": [
+        0,
+        188,
+        255
+      ],
+      "max_error": 0
+    },
+    "ramp_midpoint": {
+      "expected": [
+        188,
+        188,
+        188
+      ],
+      "actual": [
+        188,
+        188,
+        188
+      ],
+      "max_error": 0
+    }
+  },
+  "Vertex_Alpha": {
+    "orange": {
+      "expected": [
+        255,
+        124,
+        0
+      ],
+      "actual": [
+        255,
+        124,
+        0
+      ],
+      "max_error": 0
+    },
+    "cyan": {
+      "expected": [
+        0,
+        124,
+        170
+      ],
+      "actual": [
+        0,
+        124,
+        170
+      ],
+      "max_error": 0
+    },
+    "ramp_midpoint": {
+      "expected": [
+        188,
+        188,
+        188
+      ],
+      "actual": [
+        188,
+        188,
+        188
+      ],
+      "max_error": 0
+    }
+  },
+  "Constant": {
+    "orange": {
+      "expected": [
+        124,
+        188,
+        231
+      ],
+      "actual": [
+        123,
+        188,
+        232
+      ],
+      "max_error": 1
+    },
+    "cyan": {
+      "expected": [
+        124,
+        188,
+        231
+      ],
+      "actual": [
+        124,
+        188,
+        231
+      ],
+      "max_error": 0
+    },
+    "ramp_midpoint": {
+      "expected": [
+        124,
+        188,
+        231
+      ],
+      "actual": [
+        124,
+        188,
+        231
+      ],
+      "max_error": 0
+    }
+  },
+  "Constant_Alpha": {
+    "orange": {
+      "expected": [
+        80,
+        124,
+        153
+      ],
+      "actual": [
+        80,
+        124,
+        154
+      ],
+      "max_error": 1
+    },
+    "cyan": {
+      "expected": [
+        80,
+        124,
+        153
+      ],
+      "actual": [
+        80,
+        124,
+        153
+      ],
+      "max_error": 0
+    },
+    "ramp_midpoint": {
+      "expected": [
+        80,
+        124,
+        153
+      ],
+      "actual": [
+        80,
+        124,
+        153
+      ],
+      "max_error": 0
+    }
+  }
+}

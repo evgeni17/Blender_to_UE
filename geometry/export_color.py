@@ -29,6 +29,7 @@ def export_mesh(obj, output, **options):
             raw = Path(temp) / "raw.usdc"
             result = bpy.ops.wm.usd_export(filepath=str(raw), selected_objects_only=True,
                                            export_materials=False, export_normals=True,
+                                           convert_world_material=False, export_lights=False,
                                            export_mesh_colors=True, evaluation_mode='VIEWPORT',
                                            use_instancing=False, export_animation=False)
             if result != {'FINISHED'}:
