@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "b2ue_cameras"
-version = "0.2.0"
+version = "0.2.1"
 name = "Blender to Unreal Cameras"
 tagline = "Check camera cuts and publish a timeline for Unreal Sequencer"
 maintainer = "Blender to Unreal contributors"

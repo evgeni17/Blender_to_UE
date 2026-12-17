@@ -5,9 +5,10 @@ from pathlib import Path
 import sys
 
 import bpy
+from mathutils import Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from camera.export_blender import CAMERA_ID, build_publication, publish
+from camera.export_blender import CAMERA_ID, build_publication, camera_axes, publish
 from research.camera_fixture import build_camera_rig
 
 
@@ -27,6 +28,16 @@ def expect_error(message, call):
 
 
 def main():
+    # Slight non-orthogonality after evaluating a deep constraint hierarchy.
+    basis = Matrix.Identity(3)
+    basis[1][2] = 1.224e-6
+    right, up, back = camera_axes(basis, "rig", 2267)
+    assert abs(up.dot(back)) < 1e-7 and right.cross(up).dot(back) > 0.999999
+    basis[1][2] = 0.001
+    expect_error("sheared", lambda: camera_axes(basis, "rig", 1))
+    for scale, reason in ((-1, "mirrored"), (0, "singular")):
+        expect_error(reason, lambda: camera_axes(Matrix.Diagonal((scale, 1, 1)), "rig", 1))
+
     directory = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
     directory.mkdir(parents=True, exist_ok=True)
     source = directory / "fixture.blend"

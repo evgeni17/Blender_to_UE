@@ -158,6 +158,23 @@ def ue_vector(vector, scale=1):
     return [vector.x * scale, -vector.y * scale, vector.z * scale]
 
 
+def camera_axes(matrix, name, frame):
+    basis = matrix.to_3x3().normalized()
+    right, up, back = basis.col
+    determinant = right.cross(up).dot(back)
+    skew = max(abs(right.dot(up)), abs(right.dot(back)), abs(up.dot(back)))
+    # Constraints can accumulate float32 drift. Match the v1 validator's axis
+    # tolerance and remove only that drift before writing a rigid UE rotation.
+    if not (determinant >= 1 - 1e-5 and skew <= 1e-5):
+        reason = "mirrored" if determinant < 0 else "singular" if determinant == 0 else "sheared"
+        raise ValueError(f"Camera {name!r} has a {reason} transform at frame {frame} "
+                         f"(normalized determinant {determinant:.7g}, axis error {skew:.7g}). "
+                         "Bake the camera on a rigid transform")
+    if skew > 1e-6 or determinant < 1 - 1e-6:
+        right, up, back = basis.to_quaternion().to_matrix().col
+    return right, up, back
+
+
 def sample_camera(scene, camera, frame, centimeters_per_unit):
     evaluated = camera.evaluated_get(bpy.context.evaluated_depsgraph_get())
     lens = evaluated.data
@@ -165,10 +182,7 @@ def sample_camera(scene, camera, frame, centimeters_per_unit):
         raise ValueError(f"Camera {camera.name_full!r} has unsupported {lens.type} projection at frame {frame}. Use a perspective camera")
 
     matrix = evaluated.matrix_world
-    basis = matrix.to_3x3()
-    right, up, back = basis.normalized().col
-    if right.cross(up).dot(back) < 1 - 1e-6 or max(abs(right.dot(up)), abs(right.dot(back)), abs(up.dot(back))) > 1e-6:
-        raise ValueError(f"Camera {camera.name_full!r} has a mirrored, singular or sheared transform at frame {frame}. Bake the camera on a rigid transform")
+    right, up, back = camera_axes(matrix, camera.name_full, frame)
 
     # Camera.view_frame includes sensor fitting, shift and image pixel aspect.
     window = lens.view_frame(scene=scene)
