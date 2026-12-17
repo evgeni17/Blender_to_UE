@@ -1,0 +1,100 @@
+{
+  "flat": {
+    "source": "Paint",
+    "interpolation": "faceVarying",
+    "count": 146,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "POINT_BYTE_COLOR": {
+    "source": "POINT_BYTE_COLOR",
+    "interpolation": "vertex",
+    "count": 144,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "POINT_FLOAT_COLOR": {
+    "source": "POINT_FLOAT_COLOR",
+    "interpolation": "vertex",
+    "count": 144,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "CORNER_BYTE_COLOR": {
+    "source": "CORNER_BYTE_COLOR",
+    "interpolation": "faceVarying",
+    "count": 146,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "CORNER_FLOAT_COLOR": {
+    "source": "CORNER_FLOAT_COLOR",
+    "interpolation": "faceVarying",
+    "count": 146,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "active": {
+    "source": "POINT_BYTE_COLOR",
+    "interpolation": "vertex",
+    "count": 144,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "object": {
+    "source": "OBJECT",
+    "interpolation": "constant",
+    "count": 1,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "material": {
+    "source": "MATERIAL",
+    "interpolation": "uniform",
+    "count": 37,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "fallback_object": {
+    "source": "OBJECT",
+    "interpolation": "constant",
+    "count": 1,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "fallback_material": {
+    "source": "MATERIAL",
+    "interpolation": "uniform",
+    "count": 37,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "released_override": {
+    "source": "MATERIAL",
+    "interpolation": "uniform",
+    "count": 37,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "empty_slot": {
+    "source": "MATERIAL",
+    "interpolation": "uniform",
+    "count": 37,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "one_material": {
+    "source": "MATERIAL",
+    "interpolation": "constant",
+    "count": 1,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  },
+  "no_material": {
+    "source": "OBJECT",
+    "interpolation": "constant",
+    "count": 1,
+    "max_rgb": 0.0,
+    "max_alpha": 0.0
+  }
+}
