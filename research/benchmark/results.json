@@ -1,0 +1,790 @@
+{
+  "summary": [
+    {
+      "mode": "mapped",
+      "count": 1000,
+      "open_ms": 173.92367,
+      "update_ms": 196.56858,
+      "final_mib": 3437.53125,
+      "rss_delta_mib": 42.65625,
+      "median_ms": 8.3415,
+      "p95_ms": 10.5604,
+      "basepass_ms": 0.05946,
+      "worst_p95_ms": 11.4634,
+      "over_budget": 0
+    },
+    {
+      "mode": "packed",
+      "count": 1000,
+      "open_ms": 23.404,
+      "update_ms": 20.57804,
+      "final_mib": 3417.9375,
+      "rss_delta_mib": 29.34375,
+      "median_ms": 8.33575,
+      "p95_ms": 8.7857,
+      "basepass_ms": 0.0764,
+      "worst_p95_ms": 13.64,
+      "over_budget": 0
+    },
+    {
+      "mode": "mapped",
+      "count": 10000,
+      "open_ms": 3600.17983,
+      "update_ms": 4072.10563,
+      "final_mib": 3713.26562,
+      "rss_delta_mib": 312.0,
+      "median_ms": 8.3335,
+      "p95_ms": 8.3447,
+      "basepass_ms": 0.38465,
+      "worst_p95_ms": 8.3653,
+      "over_budget": 0
+    },
+    {
+      "mode": "packed",
+      "count": 10000,
+      "open_ms": 55.52862,
+      "update_ms": 73.05817,
+      "final_mib": 3430.26562,
+      "rss_delta_mib": 33.51562,
+      "median_ms": 8.34305,
+      "p95_ms": 10.7574,
+      "basepass_ms": 0.2064,
+      "worst_p95_ms": 16.2977,
+      "over_budget": 0
+    }
+  ],
+  "runs": [
+    {
+      "mode": "mapped",
+      "count": 1000,
+      "run": "1",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3394.875,
+      "open_ms": 173.92367,
+      "open_tick_ms": 193.94808,
+      "components": 1000,
+      "open_mib": 3419.0625,
+      "update_ms": 196.56858,
+      "update_tick_ms": 211.1845,
+      "update_mib": 3425.40625,
+      "final_mib": 3437.53125,
+      "min_gpu_instances": 1006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.334,
+      "p95_ms": 8.3552,
+      "over_budget": 0,
+      "basepass_ms": 0.07679,
+      "tick_median_ms": 8.30317,
+      "rss_delta_mib": 42.65625,
+      "usd_bytes": 71337,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        }
+      },
+      "ism_stat_warning": false,
+      "startup_errors": 2
+    },
+    {
+      "mode": "packed",
+      "count": 1000,
+      "run": "1",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3389.25,
+      "open_ms": 23.40696,
+      "open_tick_ms": 30.31954,
+      "components": 1,
+      "open_mib": 3403.51562,
+      "update_ms": 13.96142,
+      "update_tick_ms": 19.79596,
+      "update_mib": 3406.25,
+      "final_mib": 3418.59375,
+      "min_gpu_instances": 1006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.6347,
+      "p95_ms": 13.64,
+      "over_budget": 0,
+      "basepass_ms": 0.1094,
+      "tick_median_ms": 8.92321,
+      "rss_delta_mib": 29.34375,
+      "usd_bytes": 41931,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        }
+      },
+      "ism_stat_warning": true,
+      "startup_errors": 2
+    },
+    {
+      "mode": "mapped",
+      "count": 10000,
+      "run": "1",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3391.48438,
+      "open_ms": 3282.67837,
+      "open_tick_ms": 3426.38512,
+      "components": 10000,
+      "open_mib": 3597.59375,
+      "update_ms": 4012.88175,
+      "update_tick_ms": 4129.92471,
+      "update_mib": 3692.35938,
+      "final_mib": 3713.26562,
+      "min_gpu_instances": 10006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.3335,
+      "p95_ms": 8.3373,
+      "over_budget": 0,
+      "basepass_ms": 0.38465,
+      "tick_median_ms": 8.2735,
+      "rss_delta_mib": 321.78125,
+      "usd_bytes": 758236,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 10000,
+            "DepthPass": 10000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        }
+      },
+      "ism_stat_warning": false,
+      "startup_errors": 2
+    },
+    {
+      "mode": "packed",
+      "count": 10000,
+      "run": "1",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3397.03125,
+      "open_ms": 56.10625,
+      "open_tick_ms": 63.26754,
+      "components": 1,
+      "open_mib": 3413.07812,
+      "update_ms": 57.43388,
+      "update_tick_ms": 62.97504,
+      "update_mib": 3416.01562,
+      "final_mib": 3430.26562,
+      "min_gpu_instances": 10006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.33715,
+      "p95_ms": 10.7574,
+      "over_budget": 0,
+      "basepass_ms": 0.38065,
+      "tick_median_ms": 8.3491,
+      "rss_delta_mib": 33.23438,
+      "usd_bytes": 402234,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 10000,
+            "DepthPass": 10000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        }
+      },
+      "ism_stat_warning": true,
+      "startup_errors": 2
+    },
+    {
+      "mode": "mapped",
+      "count": 1000,
+      "run": "2",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3386.76562,
+      "open_ms": 173.04121,
+      "open_tick_ms": 193.88171,
+      "components": 1000,
+      "open_mib": 3410.25,
+      "update_ms": 192.65712,
+      "update_tick_ms": 207.12175,
+      "update_mib": 3417.9375,
+      "final_mib": 3431.51562,
+      "min_gpu_instances": 1006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.3415,
+      "p95_ms": 10.5604,
+      "over_budget": 0,
+      "basepass_ms": 0.05946,
+      "tick_median_ms": 8.42071,
+      "rss_delta_mib": 44.75,
+      "usd_bytes": 71337,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        }
+      },
+      "ism_stat_warning": false,
+      "startup_errors": 2
+    },
+    {
+      "mode": "packed",
+      "count": 1000,
+      "run": "2",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3387.59375,
+      "open_ms": 22.58092,
+      "open_tick_ms": 29.71629,
+      "components": 1,
+      "open_mib": 3403.48438,
+      "update_ms": 22.34404,
+      "update_tick_ms": 28.56829,
+      "update_mib": 3406.375,
+      "final_mib": 3417.9375,
+      "min_gpu_instances": 1006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.33575,
+      "p95_ms": 8.7857,
+      "over_budget": 0,
+      "basepass_ms": 0.04977,
+      "tick_median_ms": 8.32592,
+      "rss_delta_mib": 30.34375,
+      "usd_bytes": 41931,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        }
+      },
+      "ism_stat_warning": true,
+      "startup_errors": 2
+    },
+    {
+      "mode": "mapped",
+      "count": 10000,
+      "run": "2",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3414.53125,
+      "open_ms": 3649.82146,
+      "open_tick_ms": 3839.18146,
+      "components": 10000,
+      "open_mib": 3604.60938,
+      "update_ms": 4072.10563,
+      "update_tick_ms": 4189.22483,
+      "update_mib": 3702.78125,
+      "final_mib": 3726.3125,
+      "min_gpu_instances": 10006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.3336,
+      "p95_ms": 8.3653,
+      "over_budget": 0,
+      "basepass_ms": 0.14805,
+      "tick_median_ms": 8.28502,
+      "rss_delta_mib": 311.78125,
+      "usd_bytes": 758236,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 10000,
+            "DepthPass": 10000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        }
+      },
+      "ism_stat_warning": false,
+      "startup_errors": 2
+    },
+    {
+      "mode": "packed",
+      "count": 10000,
+      "run": "2",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3368.07812,
+      "open_ms": 54.32067,
+      "open_tick_ms": 61.19021,
+      "components": 1,
+      "open_mib": 3387.625,
+      "update_ms": 73.05817,
+      "update_tick_ms": 83.57708,
+      "update_mib": 3390.625,
+      "final_mib": 3401.79688,
+      "min_gpu_instances": 10006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.34305,
+      "p95_ms": 9.0656,
+      "over_budget": 0,
+      "basepass_ms": 0.2064,
+      "tick_median_ms": 8.37835,
+      "rss_delta_mib": 33.71875,
+      "usd_bytes": 402234,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 10000,
+            "DepthPass": 10000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        }
+      },
+      "ism_stat_warning": true,
+      "startup_errors": 2
+    },
+    {
+      "mode": "mapped",
+      "count": 1000,
+      "run": "3",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3410.60938,
+      "open_ms": 204.98179,
+      "open_tick_ms": 239.17725,
+      "components": 1000,
+      "open_mib": 3434.6875,
+      "update_ms": 216.32338,
+      "update_tick_ms": 231.16292,
+      "update_mib": 3438.9375,
+      "final_mib": 3450.85938,
+      "min_gpu_instances": 1006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.34525,
+      "p95_ms": 11.4634,
+      "over_budget": 0,
+      "basepass_ms": 0.04896,
+      "tick_median_ms": 8.43817,
+      "rss_delta_mib": 40.25,
+      "usd_bytes": 71337,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        }
+      },
+      "ism_stat_warning": false,
+      "startup_errors": 2
+    },
+    {
+      "mode": "packed",
+      "count": 1000,
+      "run": "3",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3383.23438,
+      "open_ms": 23.404,
+      "open_tick_ms": 30.26529,
+      "components": 1,
+      "open_mib": 3397.46875,
+      "update_ms": 20.57804,
+      "update_tick_ms": 26.26937,
+      "update_mib": 3399.65625,
+      "final_mib": 3410.42188,
+      "min_gpu_instances": 1006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.3336,
+      "p95_ms": 8.3502,
+      "over_budget": 0,
+      "basepass_ms": 0.0764,
+      "tick_median_ms": 8.30385,
+      "rss_delta_mib": 27.1875,
+      "usd_bytes": 41931,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 1000,
+            "DepthPass": 1000
+          }
+        }
+      },
+      "ism_stat_warning": true,
+      "startup_errors": 2
+    },
+    {
+      "mode": "mapped",
+      "count": 10000,
+      "run": "3",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3384.82812,
+      "open_ms": 3600.17983,
+      "open_tick_ms": 3763.72408,
+      "components": 10000,
+      "open_mib": 3583.42188,
+      "update_ms": 4272.36558,
+      "update_tick_ms": 4401.08721,
+      "update_mib": 3676.29688,
+      "final_mib": 3696.82812,
+      "min_gpu_instances": 10006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.3334,
+      "p95_ms": 8.3447,
+      "over_budget": 0,
+      "basepass_ms": 0.54025,
+      "tick_median_ms": 8.28998,
+      "rss_delta_mib": 312.0,
+      "usd_bytes": 758236,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 10000,
+            "DepthPass": 10000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        }
+      },
+      "ism_stat_warning": false,
+      "startup_errors": 2
+    },
+    {
+      "mode": "packed",
+      "count": 10000,
+      "run": "3",
+      "size": [
+        1183,
+        685
+      ],
+      "baseline_mib": 3401.26562,
+      "open_ms": 55.52862,
+      "open_tick_ms": 62.46567,
+      "components": 1,
+      "open_mib": 3418.98438,
+      "update_ms": 75.85217,
+      "update_tick_ms": 81.58708,
+      "update_mib": 3422.26562,
+      "final_mib": 3434.78125,
+      "min_gpu_instances": 10006,
+      "max_rhi_draws": 0,
+      "median_ms": 8.34715,
+      "p95_ms": 16.2977,
+      "over_budget": 0,
+      "basepass_ms": 0.1314,
+      "tick_median_ms": 8.42154,
+      "rss_delta_mib": 33.51562,
+      "usd_bytes": 402234,
+      "mesh_draws": {
+        "0": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 10000,
+            "DepthPass": 10000
+          }
+        },
+        "45": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        },
+        "135": {
+          "commands": {
+            "BasePass": 1,
+            "DepthPass": 1
+          },
+          "visible": {
+            "BasePass": 9600,
+            "DepthPass": 9600
+          }
+        }
+      },
+      "ism_stat_warning": true,
+      "startup_errors": 2
+    }
+  ]
+}
