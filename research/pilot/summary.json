@@ -1,0 +1,295 @@
+{
+  "actions": 375,
+  "active_first": [
+    {
+      "camera": true,
+      "current": 2049,
+      "end": 2435,
+      "faces_by_object": 10434692,
+      "fps": 24.0,
+      "layers": 1,
+      "lights": {
+        "POINT": 1,
+        "SPOT": 1,
+        "SUN": 3
+      },
+      "markers": 18,
+      "mesh_objects": 3206,
+      "modifiers": {
+        "ARMATURE": 889,
+        "DISPLACE": 1,
+        "NODES": 20,
+        "SUBSURF": 17
+      },
+      "nla_rigs": 0,
+      "objects": 4580,
+      "pose_actions": 55,
+      "resolution": [
+        2560,
+        1080,
+        100
+      ],
+      "roots": 14,
+      "start": 2019,
+      "types": {
+        "ARMATURE": 168,
+        "CAMERA": 18,
+        "EMPTY": 1183,
+        "LIGHT": 5,
+        "MESH": 3206
+      },
+      "unique_faces": 9349481,
+      "unique_meshes": 2456,
+      "vse_strips": 0
+    },
+    {
+      "camera": false,
+      "current": 113,
+      "end": 124,
+      "faces_by_object": 803640,
+      "fps": 24.0,
+      "layers": 1,
+      "lights": {},
+      "markers": 0,
+      "mesh_objects": 551,
+      "modifiers": {
+        "ARMATURE": 37,
+        "SUBSURF": 10
+      },
+      "nla_rigs": 0,
+      "objects": 745,
+      "pose_actions": 11,
+      "resolution": [
+        1920,
+        1080,
+        100
+      ],
+      "roots": 8,
+      "start": 1,
+      "types": {
+        "ARMATURE": 15,
+        "EMPTY": 179,
+        "MESH": 551
+      },
+      "unique_faces": 803640,
+      "unique_meshes": 395,
+      "vse_strips": 0
+    },
+    {
+      "camera": true,
+      "current": 111,
+      "end": 120,
+      "faces_by_object": 82581,
+      "fps": 24.0,
+      "layers": 1,
+      "lights": {},
+      "markers": 0,
+      "mesh_objects": 245,
+      "modifiers": {
+        "ARMATURE": 12,
+        "NODES": 1,
+        "SUBSURF": 8
+      },
+      "nla_rigs": 0,
+      "objects": 269,
+      "pose_actions": 1,
+      "resolution": [
+        2560,
+        1080,
+        100
+      ],
+      "roots": 5,
+      "start": 1,
+      "types": {
+        "ARMATURE": 2,
+        "CAMERA": 1,
+        "CURVE": 7,
+        "EMPTY": 14,
+        "MESH": 245
+      },
+      "unique_faces": 82581,
+      "unique_meshes": 181,
+      "vse_strips": 0
+    }
+  ],
+  "active_layer": {
+    "lights": {
+      "POINT": 1,
+      "SPOT": 1,
+      "SUN": 3
+    },
+    "modifiers": {
+      "ARMATURE": 38,
+      "NODES": 10
+    },
+    "nla_rigs": 0,
+    "objects": 1226,
+    "pose_actions": 11,
+    "types": {
+      "ARMATURE": 12,
+      "CAMERA": 18,
+      "EMPTY": 324,
+      "LIGHT": 5,
+      "MESH": 867
+    }
+  },
+  "armature_data": 95,
+  "attributes": [
+    {
+      "count": 76,
+      "domain": "CORNER",
+      "name": "Attribute",
+      "type": "BYTE_COLOR"
+    },
+    {
+      "count": 502,
+      "domain": "CORNER",
+      "name": "Color",
+      "type": "BYTE_COLOR"
+    }
+  ],
+  "blender": "5.3.0",
+  "caches": 0,
+  "collections": 74,
+  "colored_meshes": 578,
+  "cuts": [
+    2088,
+    2232,
+    2328,
+    2370,
+    2376
+  ],
+  "excluded_roots": 12,
+  "file": {
+    "lights": {
+      "POINT": 1,
+      "SPOT": 1,
+      "SUN": 3
+    },
+    "modifiers": {
+      "ARMATURE": 938,
+      "DISPLACE": 1,
+      "NODES": 21,
+      "SUBSURF": 35
+    },
+    "nla_rigs": 0,
+    "objects": 5594,
+    "pose_actions": 67,
+    "types": {
+      "ARMATURE": 185,
+      "CAMERA": 19,
+      "CURVE": 7,
+      "EMPTY": 1376,
+      "LIGHT": 5,
+      "MESH": 4002
+    }
+  },
+  "first_marker": 2016,
+  "geometry_groups": [
+    {
+      "nodes": {
+        "FunctionNodeBooleanMath": 3,
+        "FunctionNodeCompare": 1,
+        "GeometryNodeInputEdgeSmooth": 1,
+        "GeometryNodeInputMeshEdgeAngle": 1,
+        "GeometryNodeInputShadeSmooth": 1,
+        "GeometryNodeSetShadeSmooth": 2,
+        "NodeGroupInput": 4,
+        "NodeGroupOutput": 1
+      },
+      "type": "GEOMETRY"
+    }
+  ],
+  "instances": {
+    "NONE": 5594
+  },
+  "largest_collections": [
+    {
+      "faces_by_object": 7763783,
+      "mesh_objects": 311,
+      "unique_faces": 7664072,
+      "unique_meshes": 256
+    },
+    {
+      "faces_by_object": 6300162,
+      "mesh_objects": 173,
+      "unique_faces": 6200451,
+      "unique_meshes": 118
+    },
+    {
+      "faces_by_object": 1423013,
+      "mesh_objects": 99,
+      "unique_faces": 1423013,
+      "unique_meshes": 99
+    }
+  ],
+  "libraries": [
+    {
+      "exists": false,
+      "missing": false,
+      "missing_users": {},
+      "packed": false,
+      "users": {}
+    },
+    {
+      "exists": false,
+      "missing": false,
+      "missing_users": {},
+      "packed": false,
+      "users": {
+        "NODETREE": 1
+      }
+    }
+  ],
+  "library_paths": 1,
+  "max_faces": 2081126,
+  "mesh_totals": {
+    "corners": 31569937,
+    "edges": 17182445,
+    "faces": 10235702,
+    "vertices": 7941589
+  },
+  "meshes": 3032,
+  "particles": 0,
+  "saved_views": [
+    {
+      "cavity": false,
+      "color": "MATERIAL",
+      "light": "STUDIO",
+      "mode": "SOLID",
+      "shadows": false,
+      "studio": "Default"
+    }
+  ],
+  "shapes": 1,
+  "transform": "AgX",
+  "visible": {
+    "lights": {
+      "POINT": 1,
+      "SPOT": 1,
+      "SUN": 3
+    },
+    "modifiers": {
+      "ARMATURE": 38,
+      "NODES": 10
+    },
+    "nla_rigs": 0,
+    "objects": 1225,
+    "pose_actions": 11,
+    "types": {
+      "ARMATURE": 12,
+      "CAMERA": 18,
+      "EMPTY": 324,
+      "LIGHT": 5,
+      "MESH": 866
+    }
+  },
+  "workbench": {
+    "cavity": true,
+    "color": "MATERIAL",
+    "light": "STUDIO",
+    "mode": "SOLID",
+    "shadows": false,
+    "studio": "studio.sl"
+  }
+}
