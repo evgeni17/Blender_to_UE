@@ -13,7 +13,7 @@ BLENDER_USER_RESOURCES="$lab/profile" "$blender" -b --factory-startup --disable-
 for name in original relocated; do
     project="$lab/$name"
     mkdir -p "$project"/{geometry,research,camera}
-    cp research/combined/check.py "$project/"
+    cp research/combined/{check,editorial}.py "$project/"
     cp research/camera_import_probe.py "$project/research/"
     cp camera/{import_unreal,package_validation,timing}.py "$project/camera/"
     cp geometry/{import_unreal,import_skin}.py "$project/geometry/"
@@ -38,3 +38,10 @@ for name in original relocated; do
     fi
 done
 cmp "$lab/archived/results.json" "$lab/relocated/results.json"
+for phase in update reopen; do
+    B2UE_PHASE="$phase" "$ue" "$project/Lab.uproject" -run=pythonscript \
+        -script="$PWD/research/combined/reimport.py" -nullrhi -unattended -nosound -nosplash \
+        -nop4 -NoShaderCompile -DisablePlugins=HoudiniEngine -NoAnalytics -stdout > "$project/$phase.log" 2>&1
+    cat "$project/$phase.json"
+done
+cmp "$project/update.json" "$project/reopen.json"

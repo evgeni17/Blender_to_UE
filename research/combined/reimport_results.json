@@ -1,0 +1,12 @@
+{
+  "instances": 4,
+  "prototype_widths_cm": [
+    100.0,
+    150.0
+  ],
+  "active_shots": 3,
+  "stored_shots": 4,
+  "manual_tracks": 6,
+  "skeletal_clips": 1,
+  "lights": 1
+}

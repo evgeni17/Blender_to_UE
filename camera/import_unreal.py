@@ -80,7 +80,12 @@ def add_camera(sequence, actor_system, camera, existing=None):
     else:
         binding = sequence.add_spawnable_from_instance(actor)
         child = sequence.add_possessable(component)
+        # Adding the live component also creates a possessable for the
+        # temporary editor actor. Only the spawnable should own the component.
+        temporary = child.get_parent()
         child.set_parent(binding)
+        if temporary.is_valid() and temporary.get_id().export_text() != binding.get_id().export_text():
+            temporary.remove()
         actor_system.destroy_actor(actor)
     binding.set_display_name(camera["name"])
     transforms = binding.add_track(u.MovieScene3DTransformTrack)

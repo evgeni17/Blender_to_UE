@@ -51,3 +51,30 @@ assert edited == case["package"] and edited["shots"][1]["id"] != initial["shots"
 obj.name = "Renamed"
 obj.location.x += .25
 assert publish(root / "move" / "geometry.usdc") == (1, 5)
+
+# Keep the three identity tests independent of the motion test.
+obj.location.x -= .25
+assert publish(root / "rename" / "geometry.usdc") == (1, 5)
+
+
+def instances():
+    return {identity(item): item.object.original
+            for item in bpy.context.evaluated_depsgraph_get().object_instances
+            if item.object.type == "MESH"}
+
+
+renamed = instances()
+assert renamed.keys() == lookup.keys()
+kept = next(uid for uid, item in renamed.items() if item == obj)
+removed = min(uid for uid in ids if uid != kept)
+bpy.data.objects.remove(renamed[removed], do_unlink=True)
+assert publish(root / "delete" / "geometry.usdc") == (1, 4)
+obj.data = mesh.copy()
+obj.data.vertices[1].co.x = 1.5
+obj.data.update()
+assert publish(root / "replace" / "geometry.usdc") == (2, 4)
+assert instances().keys() == lookup.keys() - {removed}
+(root / "changes.json").write_text(json.dumps(dict(
+    renamed=str(kept), removed=str(removed),
+    locations={str(uid): [100*m.translation.x, -100*m.translation.y, 100*m.translation.z]
+               for uid, m in lookup.items()})))
