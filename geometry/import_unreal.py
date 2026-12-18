@@ -24,13 +24,15 @@ def checksum(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def placements(path, scene_id):
+def placements(path, scene_id, *, motion_hash=None):
     with path.open("rb") as stream:
         if stream.read(8) != b"PXR-USDC":
             raise ValueError("Expected a binary geometry.usdc")
     stage = Usd.Stage.Open(str(path))
     if stage.GetRootLayer().customLayerData.get("b2ue_scene_id", scene_id) != scene_id:
         raise ValueError("Different Blender scene in USD")
+    if stage.GetRootLayer().customLayerData.get("b2ue_motion") != motion_hash:
+        raise ValueError("Missing or mismatched Motion folder for this USD")
     groups = {}
     seen = set()
     for prim in stage.Traverse():
@@ -41,7 +43,7 @@ def placements(path, scene_id):
                 raise ValueError("Missing placement IDs")
             groups[str(prim.GetPath())] = ids
             seen.update(ids)
-    if not groups or len(seen) != sum(map(len, groups.values())):
+    if (not groups and not motion_hash) or len(seen) != sum(map(len, groups.values())):
         raise ValueError("Missing or duplicate placement IDs")
     return groups
 
@@ -95,8 +97,23 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False, warn=u.lo
         if updating and package["scene_id"] != state["scene_id"]:
             raise ValueError("Different Blender scene")
         state["scene_id"] = package["scene_id"]
+    motion = motion_hash = None
+    if "motion" in state and CAM in changed and package["timeline"] != state["motion"]["timeline"]:
+        raise ValueError("Changing the motion interval requires a new publication")
+    if mode == "full" and (source / "Motion").exists():
+        from . import motion as clips
+        motion_hash = checksum(source / "Motion/motion.json")
+        if CAM not in changed:
+            package = json.loads((source / CAM).read_text(encoding="utf-8-sig"))
+        motion = clips.verify(source / "Motion", package, checksum)
+        if updating and motion != state.get("motion"):
+            raise ValueError("Changed motion requires a new content folder")
+        if not updating and any(assets.does_directory_exist(folder + "/" + name) for name in ("Motion", "Preview")):
+            raise ValueError("Choose a new folder for motion and preview assets")
+    elif mode == "full" and "motion" in state:
+        raise ValueError("Missing Motion folder. Use Update Cameras Only")
     if USD in changed:
-        groups = placements(source / USD, state["scene_id"])
+        groups = placements(source / USD, state["scene_id"], motion_hash=motion_hash)
 
     tag = u.Name("B2UE_" + state["owner"])
     map_path = folder + "/Animatic"
@@ -152,6 +169,9 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False, warn=u.lo
         if cached:
             cached.Reload(True)
         state["placements"] = attach(stage, world, layer, groups)
+        if motion and not updating:
+            clips.install(source / "Motion", motion, folder, sequence, warn)
+            state["motion"] = motion
         if not saving.save_map(world, map_path):
             raise RuntimeError("Could not save the combined map")
     if changed:

@@ -93,3 +93,19 @@ assert sorted(s.get_start_frame() for s in shots.get_sections()) == [0, 5]
 assert snapshot == [(p.stat().st_mtime_ns, p.read_bytes()) for p in paths]
 assert list(u.GameplayStatics.get_all_actors_of_class(world, u.UsdStageActor)) == [stage]
 (lab / "passed.txt").write_text("PASS Tools menu, reports, USD placement and camera-only update")
+
+folder = "/Game/Animated"
+source = lab / "animated/cameras.json"
+motion = source.parent / "Motion"
+motion.rename(lab / "offline")
+assert "Motion" in run(source, folder, "failed", geometry=True)["error"]
+assert not (lab / "Content/Animated").exists()
+(lab / "offline").rename(motion)
+run(source, folder, "success", geometry=True)
+seq = u.load_asset(folder + "/LS_Animatic")
+manual = seq.add_track(u.MovieSceneAudioTrack)
+manual.set_display_name("Manual")
+assert u.get_editor_subsystem(u.EditorAssetSubsystem).save_loaded_asset(seq, only_if_is_dirty=False)
+run(source, folder, "success", geometry=True)
+run(lab / "animated_edit/cameras.json", folder, "success", update=True)
+(lab / "animated.txt").write_text("PASS motion import and update")

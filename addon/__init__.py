@@ -11,6 +11,7 @@ from .export_blender import build_publication, publish
 
 class B2UE_Settings(bpy.types.PropertyGroup):
     directory: StringProperty(name="Папка", subtype="DIR_PATH", default="//publication/")
+    motion: BoolProperty(name="Анимация мешей (FBX и Alembic)")
     custom: BoolProperty(name="Задать диапазон кадров")
     first: IntProperty(name="Начало", default=1, min=-1048574, max=1048574)
     last: IntProperty(name="Конец", default=250, min=-1048574, max=1048574)
@@ -55,17 +56,28 @@ def publish_scene(scene, destination, **options):
     folder = destination.parent
     folder.mkdir(parents=True, exist_ok=True)
     geometry = folder / "geometry.usdc"
+    motion = folder / "Motion"
+    if motion.exists():
+        raise ValueError("В папке уже есть Motion. Для новой сцены выберите другую папку.")
     with TemporaryDirectory(dir=folder) as temp:
         staging = Path(temp)
         data = publish(scene, staging / destination.name, **options)
-        export_geometry(staging / geometry.name)
+        excluded = set()
+        if scene.b2ue.motion:
+            from .motion import bake
+            excluded = bake(staging / motion.name, data)
+        export_geometry(staging / geometry.name, exclude=excluded, fallback="MATERIAL")
         backup = staging / "previous.usdc"
         if geometry.is_file():
             geometry.replace(backup)
         try:
+            if excluded:
+                (staging / motion.name).rename(motion)
             (staging / geometry.name).replace(geometry)
             (staging / destination.name).replace(destination)
         except OSError:
+            if excluded and not (staging / motion.name).exists():
+                motion.rename(staging / motion.name)
             if backup.exists():
                 backup.replace(geometry)
             elif not (staging / geometry.name).exists():
@@ -77,7 +89,7 @@ def publish_scene(scene, destination, **options):
 class B2UE_OT_publish(bpy.types.Operator):
     bl_idname = "b2ue.publish_cameras"
     bl_label = "Опубликовать камеры"
-    bl_description = "Записать монтаж камер в cameras.json для импорта в Unreal Engine"
+    bl_description = "Опубликовать монтаж и выбранные данные сцены для Unreal Engine"
     include_geometry: BoolProperty(options={'SKIP_SAVE', 'HIDDEN'})
     save_ids: BoolProperty(
         name="Сохранить новые ID и все правки в .blend",
@@ -100,7 +112,8 @@ class B2UE_OT_publish(bpy.types.Operator):
         else:
             layout.label(text="Файл публикации — cameras.json", icon='FILE')
         if self.include_geometry:
-            layout.label(text="Меши активного слоя на текущем кадре, без анимации")
+            layout.label(text="Меши активного слоя и движение в папке Motion" if context.scene.b2ue.motion
+                         else "Меши активного слоя на текущем кадре, без анимации")
             if destination.with_name("geometry.usdc").exists():
                 layout.label(text="Файл geometry.usdc будет заменён", icon='ERROR')
             else:
@@ -150,6 +163,7 @@ class B2UE_PT_cameras(bpy.types.Panel):
         else:
             layout.label(text=f"Кадры сцены {scene.frame_start} – {scene.frame_end}")
         layout.operator("b2ue.check_scene")
+        layout.prop(settings, "motion")
         layout.operator("b2ue.publish_cameras", text="Опубликовать сцену с USD").include_geometry = True
         layout.operator("b2ue.publish_cameras").include_geometry = False
 

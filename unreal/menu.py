@@ -15,7 +15,7 @@ entry = None
 class B2UEImportOptions(u.Object):
     publication = u.uproperty(u.FilePath, meta={"Category": "Import", "FilePathFilter": "json"})
     content_folder = u.uproperty(str, meta={"Category": "Import", "ToolTip": "Folder under /Game"})
-    include_geometry = u.uproperty(bool, meta={"Category": "Import", "ToolTip": "Read geometry.usdc beside cameras.json"})
+    include_geometry = u.uproperty(bool, meta={"Category": "Import", "ToolTip": "Import geometry.usdc and any Motion clips beside cameras.json"})
     update_cameras_only = u.uproperty(bool, meta={"Category": "Import", "ToolTip": "Update an existing B2UE scene with USD"})
 
 
@@ -98,6 +98,6 @@ def register():
     if entry is None:
         entry = B2UEImportEntry()
         entry.init_entry("B2UE", MENU, "B2UE", "ImportCameras", "Import Blender Scene...",
-                         "Import cameras, optionally with geometry.usdc, or update the cameras")
+                         "Import cameras, USD and motion clips, or update cameras")
         entry.register_menu_entry()
         u.ToolMenus.get().refresh_all_widgets()

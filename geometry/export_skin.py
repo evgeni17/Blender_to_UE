@@ -6,8 +6,8 @@ import bpy
 def export_skin(path, rig, meshes):
     path = Path(path).resolve()
     scene = bpy.context.scene
-    if not bpy.app.background or bpy.context.mode != "OBJECT":
-        raise RuntimeError("Run in background Object mode")
+    if bpy.context.mode != "OBJECT":
+        raise RuntimeError("Switch to Object mode")
     if path.exists() or path.suffix != ".fbx" or not meshes or rig.type != "ARMATURE":
         raise ValueError("Expected new FBX, armature and skinned meshes")
     for obj in meshes:
@@ -40,7 +40,8 @@ def export_skin(path, rig, meshes):
         if result != {"FINISHED"}:
             raise RuntimeError("FBX export failed")
     finally:
-        rig.name = original_name
+        if rig.name != original_name:
+            rig.name = original_name
         scene.frame_end = last
         bpy.ops.object.select_all(action="DESELECT")
         for obj in previous:

@@ -55,7 +55,7 @@ def split_transform(matrix, radius):
     return Matrix.Identity(3), half, tuple(scale)
 
 
-def prototype(obj, bake, layer, slots):
+def prototype(obj, bake, layer, slots, fallback="OBJECT"):
     mesh = obj.data
     normal = bake.inverted().transposed()
     loops = [list(p.loop_indices) for p in mesh.polygons]
@@ -63,8 +63,9 @@ def prototype(obj, bake, layer, slots):
         loops = [face[::-1] for face in loops]
     order = [i for face in loops for i in face]
     indices = [mesh.loops[i].vertex_index for i in order]
-    rgba, domain, _ = read_colors(obj, layer=layer)
-    color_indices = {"vertex": indices, "faceVarying": order, "constant": [0]*len(order)}[domain]
+    rgba, domain, _ = read_colors(obj, layer=layer, fallback=fallback)
+    color_indices = {"vertex": indices, "faceVarying": order, "uniform": [i for i, face in enumerate(loops) for _ in face],
+                     "constant": [0]*len(order)}[domain]
     return dict(points=[tuple(bake @ v.co) for v in mesh.vertices],
                 counts=list(map(len, loops)), indices=indices,
                 normals=[tuple((normal @ mesh.corner_normals[i].vector).normalized()) for i in order],
@@ -98,7 +99,7 @@ def author(stage, path, data, rows):
     pi.CreateScalesAttr([r[3] for r in rows])
 
 
-def publish(output, layer=None, cell=0):
+def publish(output, layer=None, cell=0, *, exclude=(), fallback="OBJECT"):
     output = Path(output).resolve()
     if bpy.context.mode != "OBJECT":
         raise RuntimeError("Switch to Object Mode")
@@ -112,6 +113,8 @@ def publish(output, layer=None, cell=0):
         obj = item.object
         if obj.type != "MESH" or not obj.data.polygons or not item.show_self:
             continue
+        if not item.is_instance and obj.original in exclude:
+            continue
         uid = identity(item)
         if uid in seen:
             raise ValueError(f"Duplicate placement ID for {obj.name_full}")
@@ -124,12 +127,12 @@ def publish(output, layer=None, cell=0):
         slots = tuple(s.material.name_full if s.material else None for s in obj.material_slots)
         key = (pointer, tuple(obj.color), slots, tuple(map(tuple, bake)))
         if key not in cache:
-            data = prototype(obj, bake, layer, slots)
+            data = prototype(obj, bake, layer, slots, fallback)
             cache[key] = digest(data)
             meshes[cache[key]] = data
         block = tuple(math.floor(x/cell) for x in pos) if cell else ()
         groups.setdefault((cache[key], block), []).append((uid, pos, rotation, scale))
-    if not groups:
+    if not groups and not exclude:
         raise ValueError("No polygon meshes")
     output.parent.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
@@ -143,6 +146,11 @@ def publish(output, layer=None, cell=0):
         scene_id = bpy.context.scene.get("b2ue_scene_id")
         if scene_id:
             stage.GetRootLayer().customLayerData = {"b2ue_scene_id": str(scene_id)}
+        if exclude:
+            with (output.parent / "Motion/motion.json").open("rb") as stream:
+                checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+            root = stage.GetRootLayer()
+            root.customLayerData = dict(root.customLayerData, b2ue_motion=checksum)
         stage.GetRootLayer().Save()
         target.rename(output)
     return len(groups), len(seen)
