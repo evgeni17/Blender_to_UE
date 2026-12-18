@@ -8,7 +8,8 @@ import unreal as u
 
 root = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(root))
-from geometry.import_unreal import import_bundle
+from geometry.import_unreal import import_bundle, checksum
+from geometry.import_skin import import_skin
 from research.camera_import_probe import jump, project
 
 folder = "/Game/Animatics/Combined"
@@ -28,14 +29,81 @@ else:
     sun.set_mobility(u.ComponentMobility.MOVABLE)
     sun.set_intensity(4.)
     sun.set_cast_shadows(False)
+    assets = u.get_editor_subsystem(u.EditorAssetSubsystem)
+    mesh_asset, clip = import_skin(root.parent / "skin/Strip.fbx", folder + "/Skin")
+    actor = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(
+        u.SkeletalMeshActor, u.Vector(0, 0, -500))
+    actor.skeletal_mesh_component.set_skeletal_mesh_asset(mesh_asset)
+    track = sequence.add_possessable(actor).add_track(u.MovieSceneSkeletalAnimationTrack)
+    section = track.add_section()
+    params = section.get_editor_property("params")
+    params.set_editor_property("animation", clip)
+    section.set_editor_property("params", params)
+    section.set_range(101, 110)
+    first_child = sequence.find_tracks_by_type(u.MovieSceneCinematicShotTrack)[0].get_sections()[0].get_sequence()
+    layers = [t.get_sections()[0].get_sequence() for t in first_child.find_tracks_by_exact_type(u.MovieSceneSubTrack)]
+    for seq in [sequence, first_child, *layers]:
+        manual = seq.add_track(u.MovieSceneAudioTrack)
+        manual.set_display_name("Manual")
+        assert assets.save_loaded_asset(seq, only_if_is_dirty=False)
     assert u.EditorLoadingAndSavingUtils.save_map(world, folder + "/Animatic")
+    content = root / "Content" / folder[6:]
+    source = content / "Source"
+    manifest = source / "publication.json"
+
+    def snapshot(files):
+        return {p: (p.stat().st_mtime_ns, checksum(p)) for p in files}
+
+    def state():
+        return json.loads(manifest.read_text())
+
+    def positions():
+        ism, = [c for a in u.GameplayStatics.get_all_actors_of_class(world, u.Actor)
+                for c in a.get_components_by_class(u.InstancedStaticMeshComponent)]
+        return {uid: ism.get_instance_transform(index, True).translation
+                for uid, (_, index) in state()["placements"].items()}
+
+    original = state()
+    before = positions()
+    untouched = snapshot([source / "geometry.usdc", content / "Animatic.umap",
+                          *content.glob("shots/*/sub/*.uasset"), *content.glob("Skin/*.uasset")])
+    assert import_bundle(root.parent / "edit", folder, mode="cameras") == (world, sequence)
+    assert snapshot(untouched) == untouched
+    assert state()["placements"] == original["placements"]
+    cameras = snapshot([source / "cameras.json", *content.rglob("*.uasset")])
+    assert import_bundle(root.parent / "move", folder, mode="geometry") == (world, sequence)
+    assert snapshot(cameras) == cameras
+    after = positions()
+    assert sorted(round((after[k]-v).length(), 2) for k, v in before.items()) == [0, 0, 0, 0, 25]
+    assert state()["placements"].keys() == original["placements"].keys()
+    assert state()["sha256"]["geometry.usdc"] != original["sha256"]["geometry.usdc"]
+    import_bundle(root.parent / "publication", folder, mode="geometry")
+    repeat = snapshot(p for p in content.rglob("*") if p.is_file())
+    assert import_bundle(source, folder) == (world, sequence)
+    foreign = root.parent / "foreign"
+    foreign.mkdir()
+    (foreign / "cameras.json").write_text(json.dumps(dict(ref["package"], scene_id="foreign")))
+    try:
+        import_bundle(foreign, folder, mode="cameras")
+    except ValueError as error:
+        assert "Different Blender scene" in str(error)
+    else:
+        raise AssertionError("Replaced a different scene")
+    assert snapshot(repeat) == repeat
 
 
 def actors(cls):
     return u.GameplayStatics.get_all_actors_of_class(world, cls)
 
 
-assert len(actors(u.DirectionalLight)) == 1
+lamp, = actors(u.DirectionalLight)
+assert lamp.get_component_by_class(u.DirectionalLightComponent).intensity == 4.
+assert len(actors(u.SkeletalMeshActor)) == 1
+skeletal, = [t for b in sequence.get_bindings() for t in b.get_tracks()
+             if isinstance(t, u.MovieSceneSkeletalAnimationTrack)]
+clip_section, = skeletal.get_sections()
+assert clip_section.get_start_frame() == 101 and clip_section.get_end_frame() == 110
+assert isinstance(clip_section.get_editor_property("params").get_editor_property("animation"), u.AnimSequence)
 stage, = actors(u.UsdStageActor)
 layer = stage.get_editor_property("root_layer").file_path
 assert layer == "Content/Animatics/Combined/Source/geometry.usdc" and (root / layer).is_file(), layer
@@ -49,6 +117,10 @@ for section in track.get_sections():
     layers = section.get_sequence().find_tracks_by_exact_type(u.MovieSceneSubTrack)
     assert {t.get_sections()[0].get_sequence().get_name().split("_")[0] for t in layers} == {
         "Animation", "Light", "VFX"}
+child = min(track.get_sections(), key=lambda s: s.get_start_frame()).get_sequence()
+for seq in [sequence, child, *(t.get_sections()[0].get_sequence()
+                              for t in child.find_tracks_by_exact_type(u.MovieSceneSubTrack))]:
+    assert sum(str(t.get_display_name()) == "Manual" for t in seq.get_tracks()) == 1
 component, = [c for actor in actors(u.Actor) for c in actor.get_components_by_class(u.InstancedStaticMeshComponent)]
 assert component.static_mesh and component.get_instance_count() == 5
 mesh = u.DynamicMesh()

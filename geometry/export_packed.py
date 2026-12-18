@@ -131,6 +131,9 @@ def publish(output, layer=None, cell=0):
         stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/World").GetPrim())
         for i, ((key, block), rows) in enumerate(sorted(groups.items())):
             author(stage, f"/World/Group_{i}", meshes[key], sorted(rows))
+        scene_id = bpy.context.scene.get("b2ue_scene_id")
+        if scene_id:
+            stage.GetRootLayer().customLayerData = {"b2ue_scene_id": str(scene_id)}
         stage.GetRootLayer().Save()
         target.rename(output)
     return len(groups), len(seen)

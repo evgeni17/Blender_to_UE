@@ -1,41 +1,156 @@
-"""Import cameras and a self-contained packed USD into one new editor map."""
+"""Publish a packed stage and an editable camera montage into a managed map."""
+import hashlib
 import json
 from pathlib import Path
 import re
 import shutil
+from uuid import uuid4
 
 import unreal as u
+from pxr import Sdf, Usd, UsdGeom
 
 from camera.import_unreal import import_publication
 
+CAM = "cameras.json"
+USD = "geometry.usdc"
+MODES = {"full": (CAM, USD), "cameras": (CAM,), "geometry": (USD,)}
 
-def import_bundle(source, folder, *, start_at_zero=False):
-    """Use a new /Game folder and keep the two input files with the map."""
-    if not re.fullmatch(r"/Game(?:/[A-Za-z0-9_]+)+", folder):
-        raise ValueError("Expected /Game followed by a new content path")
-    source = Path(source)
-    package = json.loads((source / "cameras.json").read_text(encoding="utf-8"))
-    usd = source / "geometry.usdc"
-    with usd.open("rb") as stream:
+
+def checksum(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def placements(path, scene_id):
+    with path.open("rb") as stream:
         if stream.read(8) != b"PXR-USDC":
             raise ValueError("Expected a binary geometry.usdc")
+    stage = Usd.Stage.Open(str(path))
+    if stage.GetRootLayer().customLayerData.get("b2ue_scene_id", scene_id) != scene_id:
+        raise ValueError("Different Blender scene in USD")
+    groups = {}
+    seen = set()
+    for prim in stage.Traverse():
+        if prim.IsA(UsdGeom.PointInstancer):
+            pi = UsdGeom.PointInstancer(prim)
+            ids = list(pi.GetIdsAttr().Get() or [])
+            if not ids or len(ids) != len(pi.GetPositionsAttr().Get()):
+                raise ValueError("Missing placement IDs")
+            groups[str(prim.GetPath())] = ids
+            seen.update(ids)
+    if not groups or len(seen) != sum(map(len, groups.values())):
+        raise ValueError("Missing or duplicate placement IDs")
+    return groups
+
+
+def attach(stage, world, layer, groups):
+    stage.set_root_layer(layer)
+    mapping = {}
+    for actor in u.GameplayStatics.get_all_actors_of_class(world, u.Actor):
+        for component in actor.get_components_by_class(u.InstancedStaticMeshComponent):
+            parent = component.get_attach_parent()
+            path = stage.get_source_prim_path(parent) if parent else None
+            if not path:
+                continue
+            path = path.removesuffix("/Mesh")
+            ids = groups.pop(path)
+            if not component.static_mesh or component.get_instance_count() != len(ids):
+                raise RuntimeError(f"Incomplete USD component at {path}")
+            for index, uid in enumerate(ids):
+                mapping[str(uid)] = [path, index]
+    if groups:
+        raise RuntimeError(f"Missing USD groups: {list(groups)}")
+    return mapping
+
+
+def import_bundle(source, folder, *, mode="full", start_at_zero=False):
+    if mode not in MODES or not re.fullmatch(r"/Game(?:/[A-Za-z0-9_]+)+", folder):
+        raise ValueError("Expected full, cameras or geometry and a /Game content path")
+    source = Path(source)
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
     target = project / "Content" / folder[len("/Game/"):] / "Source"
-    if target.exists():
-        raise FileExistsError(target)
-    world, sequence = import_publication(package, folder, start_at_zero=start_at_zero)
-    target.mkdir(parents=True)
-    for name in ("geometry.usdc", "cameras.json"):
-        shutil.copyfile(source / name, target / name)
-    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
-    stage = actors.spawn_actor_from_class(u.UsdStageActor, u.Vector(), transient=False)
-    stage.set_actor_label("B2UE Geometry")
-    stage.set_use_prim_kinds_for_collapsing(False)
-    stage.set_root_layer((target / usd.name).relative_to(project).as_posix())
-    components = [c for actor in u.GameplayStatics.get_all_actors_of_class(world, u.Actor)
-                  for c in actor.get_components_by_class(u.InstancedStaticMeshComponent)]
-    if not components or any(not c.static_mesh or not c.get_instance_count() for c in components):
-        raise RuntimeError("Missing or empty packed USD component in imported map")
-    if not u.EditorLoadingAndSavingUtils.save_map(world, folder + "/Animatic"):
-        raise RuntimeError("Could not save the combined map")
+    manifest = target / "publication.json"
+    layer = (target / USD).relative_to(project).as_posix()
+    assets = u.get_editor_subsystem(u.EditorAssetSubsystem)
+    saving = u.EditorLoadingAndSavingUtils
+    updating = manifest.is_file()
+    if updating:
+        state = json.loads(manifest.read_text())
+        if state["folder"] != folder or state["version"] != 1:
+            raise ValueError("Wrong publication target")
+        for name in (CAM, USD):
+            if checksum(target / name) != state["sha256"][name]:
+                raise ValueError(f"Modified publication file: {name}")
+    else:
+        if target.exists() or mode != "full":
+            raise ValueError("Start with a full publication in a new folder")
+        state = dict(version=1, folder=folder, owner=str(uuid4()), sha256={}, zero=start_at_zero)
+    hashes = {name: checksum(source / name) for name in MODES[mode]}
+    changed = {name for name in hashes if hashes[name] != state["sha256"].get(name)}
+    if CAM in changed:
+        package = json.loads((source / CAM).read_text(encoding="utf-8"))
+        if updating and package["scene_id"] != state["scene_id"]:
+            raise ValueError("Different Blender scene")
+        state["scene_id"] = package["scene_id"]
+    if USD in changed:
+        groups = placements(source / USD, state["scene_id"])
+
+    tag = u.Name("B2UE_" + state["owner"])
+    map_path = folder + "/Animatic"
+    if updating:
+        if saving.get_dirty_map_packages():
+            raise RuntimeError("Save the current map before updating")
+        world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+        if world.get_path_name() != map_path + ".Animatic":
+            world = saving.load_map(map_path)
+        if not world or world.get_path_name() != map_path + ".Animatic":
+            raise ValueError("Missing managed map")
+        sequence = assets.load_asset(folder + "/LS_Animatic")
+        def owned(cls, key):
+            actor, = [a for a in u.GameplayStatics.get_all_actors_of_class(world, cls)
+                      if tag in a.tags and a.get_path_name() == state[key]]
+            return actor
+        stage = owned(u.UsdStageActor, "stage")
+        owner = owned(u.LevelSequenceActor, "actor")
+        if (not sequence or owner.get_sequence() != sequence
+                or stage.get_editor_property("root_layer").file_path != layer
+                or assets.get_metadata_tag(sequence, "B2UE_SceneId") != state["scene_id"]
+                or assets.get_metadata_tag(sequence, "B2UE_Owner") != state["owner"]
+                or json.loads(assets.get_metadata_tag(sequence, "B2UE_Owned")) != state["editorial"]):
+            raise ValueError("Publication ownership mismatch")
+        if CAM in changed:
+            import_publication(package, folder, start_at_zero=state["zero"],
+                               _bundle=(world, sequence, state["editorial"]))
+    else:
+        world, sequence = import_publication(package, folder, start_at_zero=start_at_zero)
+        target.mkdir(parents=True)
+        owner, = u.GameplayStatics.get_all_actors_of_class(world, u.LevelSequenceActor)
+        stage = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(
+            u.UsdStageActor, u.Vector(), transient=False)
+        stage.set_actor_label("B2UE Geometry")
+        stage.set_use_prim_kinds_for_collapsing(False)
+        stage.tags = owner.tags = [tag]
+        state.update(actor=owner.get_path_name(), stage=stage.get_path_name())
+        assets.set_metadata_tag(sequence, "B2UE_Owner", state["owner"])
+        if not assets.save_loaded_asset(sequence, only_if_is_dirty=False):
+            raise RuntimeError("Cannot save publication owner")
+    if CAM in changed:
+        shutil.copyfile(source / CAM, target / CAM)
+        state["editorial"] = json.loads(assets.get_metadata_tag(sequence, "B2UE_Owned"))
+    if USD in changed:
+        if updating:
+            stage.set_root_layer("")
+        # Replace the inode so existing USD memory mappings remain valid.
+        temp = target / (str(uuid4()) + ".usdc")
+        shutil.copyfile(source / USD, temp)
+        temp.replace(target / USD)
+        cached = Sdf.Layer.Find(str(target / USD))
+        if cached:
+            cached.Reload(True)
+        state["placements"] = attach(stage, world, layer, groups)
+        if not saving.save_map(world, map_path):
+            raise RuntimeError("Could not save the combined map")
+    if changed:
+        state["sha256"].update(hashes)
+        manifest.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n")
     return world, sequence
