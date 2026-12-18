@@ -174,7 +174,7 @@ def import_publication(data, content_folder, *, warn=u.log_warning, start_at_zer
     cameras = {camera["id"]: camera for camera in data["cameras"]}
     paths = list(shot_paths(content_folder, data["shots"], cameras))
     saving = u.EditorLoadingAndSavingUtils
-    if saving.get_dirty_map_packages():
+    if not _bundle and saving.get_dirty_map_packages():
         raise RuntimeError("Save the currently edited map before importing")
     if _bundle:
         world, seq, records = _bundle

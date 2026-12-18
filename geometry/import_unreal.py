@@ -98,10 +98,11 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False):
     tag = u.Name("B2UE_" + state["owner"])
     map_path = folder + "/Animatic"
     if updating:
-        if saving.get_dirty_map_packages():
-            raise RuntimeError("Save the current map before updating")
         world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
-        if world.get_path_name() != map_path + ".Animatic":
+        switching = world.get_path_name() != map_path + ".Animatic"
+        if (changed or switching) and saving.get_dirty_map_packages():
+            raise RuntimeError("Save the current map before updating")
+        if switching:
             world = saving.load_map(map_path)
         if not world or world.get_path_name() != map_path + ".Animatic":
             raise ValueError("Missing managed map")

@@ -30,6 +30,7 @@ for name in original relocated; do
         -nosound -nosplash -nop4 -NoShaderCompile -DisablePlugins=HoudiniEngine -NoAnalytics -stdout > "$project/check.log" 2>&1
     cat "$project/results.json"
     if [[ "$name" == original ]]; then
+        python3 research/combined/revisions.py "$lab" "$ue"
         mkdir -p "$project/Config"
         printf '%s\n' '[/Script/EngineSettings.GameMapsSettings]' \
             'EditorStartupMap=/Game/Animatics/Combined/Animatic.Animatic' > "$project/Config/DefaultEngine.ini"
