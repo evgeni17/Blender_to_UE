@@ -7,10 +7,17 @@ from pxr import Usd, UsdGeom
 
 base = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(base), str(base.parent / "geometry")]
-from export_packed import identity, publish
+from export_packed import identity, publish, split_transform
+from mathutils import Matrix, Quaternion
 from tile_fixture import build_tiles
 
 lab = Path(sys.argv[-1])
+
+# Normalization hides the scale error of this half-precision rotation.
+q = Quaternion((.939453125, 0, 0, .34228515625)).normalized()
+matrix = q.to_matrix().to_4x4() @ Matrix.Scale(.01, 4)
+bake, _, _ = split_transform(matrix, 1800)
+assert bake == matrix.to_3x3()
 
 
 def axes(v, scale):

@@ -1,0 +1,84 @@
+{
+  "mapped": {
+    "blender": {
+      "authored": 59,
+      "blender_peak_mib": 2403.7,
+      "bytes": 3528580,
+      "color_sources": {
+        "Attribute": 18,
+        "MATERIAL": 41
+      },
+      "export_s": 37.28,
+      "faces": 117956,
+      "instances": 0,
+      "meshes": 4,
+      "placements": 59,
+      "usd_prototypes": 0
+    },
+    "unreal": {
+      "open_ms": 65.31,
+      "rss_delta_mib": 98.55,
+      "components": 59,
+      "assets": 4,
+      "placements": 59,
+      "triangles": 117956,
+      "samples": 1974,
+      "maxima": {
+        "cm": 0.0157284,
+        "degrees": 0.2050823,
+        "linear_rgb": 1e-07
+      },
+      "outside": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "packed": {
+    "blender": {
+      "authored": 14,
+      "blender_peak_mib": 2405.5,
+      "bytes": 6138439,
+      "color_sources": {
+        "Attribute": 18,
+        "MATERIAL": 41
+      },
+      "export_s": 2.399,
+      "faces": 117956,
+      "instances": 0,
+      "meshes": 4,
+      "placements": 59,
+      "usd_prototypes": 0
+    },
+    "unreal": {
+      "open_ms": 232.44,
+      "rss_delta_mib": 158.34,
+      "components": 14,
+      "assets": 14,
+      "placements": 59,
+      "triangles": 117956,
+      "samples": 1974,
+      "maxima": {
+        "cm": 0.0337531,
+        "degrees": 0.3323727,
+        "linear_rgb": 1e-07
+      },
+      "outside": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "marker": {
+    "frames": 9,
+    "max_error_cm": 0.0009160364571390039,
+    "max_error_px": 0.0007698011204328425,
+    "displacement_cm": 199.8139562459649
+  },
+  "camera_only": {
+    "update_ms": 6.94,
+    "usd_unchanged": true
+  }
+}

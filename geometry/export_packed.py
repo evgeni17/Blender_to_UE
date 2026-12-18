@@ -35,9 +35,15 @@ def split_transform(matrix, radius):
     scale = linear.to_scale()
     q = linear.to_quaternion()
     half = Gf.Quath(*q)
-    rounded = Quaternion((half.GetReal(), *half.GetImaginary())).normalized()
-    approx = rounded.to_matrix() @ Matrix.Diagonal(scale)
-    bound = radius * math.sqrt(sum(x*x for row in linear - approx for x in row))
+    rounded = Quaternion((half.GetReal(), *half.GetImaginary()))
+    # PointInstancer can compose the stored half quaternion without normalizing
+    # it. The resulting matrix also changes scale. Bound both interpretations.
+    rotation = rounded.normalized().to_matrix()
+    unit = Matrix.Identity(3)
+    raw = unit + (rotation - unit) * rounded.dot(rounded)
+    diagonal = Matrix.Diagonal(scale)
+    bound = radius * max(math.sqrt(sum(x*x for row in linear - r @ diagonal for x in row))
+                         for r in (rotation, raw))
     # USD orientations are half precision. Bake if the error bound exceeds 0.05 cm.
     shear = any(abs(linear.col[i].normalized().dot(linear.col[j].normalized())) > 1e-6
                 for i, j in ((0, 1), (0, 2), (1, 2)))
