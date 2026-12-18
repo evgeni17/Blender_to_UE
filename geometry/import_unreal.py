@@ -9,7 +9,10 @@ from uuid import uuid4
 import unreal as u
 from pxr import Sdf, Usd, UsdGeom
 
-from camera.import_unreal import import_publication
+if __package__ == "b2ue":
+    from .import_unreal import import_publication
+else:
+    from camera.import_unreal import import_publication
 
 CAM = "cameras.json"
 USD = "geometry.usdc"
@@ -63,7 +66,7 @@ def attach(stage, world, layer, groups):
     return mapping
 
 
-def import_bundle(source, folder, *, mode="full", start_at_zero=False):
+def import_bundle(source, folder, *, mode="full", start_at_zero=False, warn=u.log_warning):
     if mode not in MODES or not re.fullmatch(r"/Game(?:/[A-Za-z0-9_]+)+", folder):
         raise ValueError("Expected full, cameras or geometry and a /Game content path")
     source = Path(source)
@@ -88,7 +91,7 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False):
     hashes = {name: checksum(source / name) for name in MODES[mode]}
     changed = {name for name in hashes if hashes[name] != state["sha256"].get(name)}
     if CAM in changed:
-        package = json.loads((source / CAM).read_text(encoding="utf-8"))
+        package = json.loads((source / CAM).read_text(encoding="utf-8-sig"))
         if updating and package["scene_id"] != state["scene_id"]:
             raise ValueError("Different Blender scene")
         state["scene_id"] = package["scene_id"]
@@ -120,10 +123,10 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False):
                 or json.loads(assets.get_metadata_tag(sequence, "B2UE_Owned")) != state["editorial"]):
             raise ValueError("Publication ownership mismatch")
         if CAM in changed:
-            import_publication(package, folder, start_at_zero=state["zero"],
+            import_publication(package, folder, warn=warn, start_at_zero=state["zero"],
                                _bundle=(world, sequence, state["editorial"]))
     else:
-        world, sequence = import_publication(package, folder, start_at_zero=start_at_zero)
+        world, sequence = import_publication(package, folder, warn=warn, start_at_zero=start_at_zero)
         target.mkdir(parents=True)
         owner, = u.GameplayStatics.get_all_actors_of_class(world, u.LevelSequenceActor)
         stage = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(

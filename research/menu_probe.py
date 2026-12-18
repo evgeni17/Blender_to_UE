@@ -18,11 +18,13 @@ messages = []
 b2ue.notify = messages.append
 
 
-def run(file, folder, status):
+def run(file, folder, status, *, geometry=False, update=False):
     def fill(options):
         assert options.content_folder.startswith("/Game/")
         options.publication = u.FilePath(file_path=str(file))
         options.content_folder = folder
+        options.include_geometry = geometry
+        options.update_cameras_only = update
         return True
 
     b2ue.choose = fill
@@ -69,4 +71,25 @@ data["image"]["pixel_aspect"] = dict(numerator=2, denominator=1)
 broken.write_text(json.dumps(data))
 report = run(broken, "/Game/Wide", "success")
 assert report["warning_count"] == 1 and "Non-square" in report["warnings"][0]
-(lab / "passed.txt").write_text("PASS Tools menu action and import reports")
+folder = "/Game/SceneTest"
+bundle = lab / "bundle/cameras.json"
+target = lab / "Content/SceneTest"
+run(source, folder, "failed", geometry=True)
+assert not target.exists()
+run(bundle, folder, "success", geometry=True)
+world = editor.get_editor_world()
+stage, = u.GameplayStatics.get_all_actors_of_class(world, u.UsdStageActor)
+mesh, = [c for actor in u.GameplayStatics.get_all_actors_of_class(world, u.Actor)
+         for c in actor.get_components_by_class(u.InstancedStaticMeshComponent)]
+assert mesh.get_instance_count() == 1
+assert abs(mesh.get_instance_transform(0, True).translation.x - 200) < 0.001
+master = u.load_asset(folder + "/LS_Animatic")
+shots, = master.find_tracks_by_type(u.MovieSceneCinematicShotTrack)
+assert sorted(s.get_start_frame() for s in shots.get_sections()) == [0, 4]
+paths = [target / "Animatic.umap", target / "Source/geometry.usdc"]
+snapshot = [(p.stat().st_mtime_ns, p.read_bytes()) for p in paths]
+run(lab / "edit/cameras.json", folder, "success", update=True)
+assert sorted(s.get_start_frame() for s in shots.get_sections()) == [0, 5]
+assert snapshot == [(p.stat().st_mtime_ns, p.read_bytes()) for p in paths]
+assert list(u.GameplayStatics.get_all_actors_of_class(world, u.UsdStageActor)) == [stage]
+(lab / "passed.txt").write_text("PASS Tools menu, reports, USD placement and camera-only update")

@@ -1,5 +1,6 @@
 """Camera publication panel for Blender."""
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import bpy
 from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
@@ -48,10 +49,36 @@ class B2UE_OT_check(bpy.types.Operator):
         return {'FINISHED'}
 
 
+def publish_scene(scene, destination, **options):
+    from .export_packed import publish as export_geometry
+
+    folder = destination.parent
+    folder.mkdir(parents=True, exist_ok=True)
+    geometry = folder / "geometry.usdc"
+    with TemporaryDirectory(dir=folder) as temp:
+        staging = Path(temp)
+        data = publish(scene, staging / destination.name, **options)
+        export_geometry(staging / geometry.name)
+        backup = staging / "previous.usdc"
+        if geometry.is_file():
+            geometry.replace(backup)
+        try:
+            (staging / geometry.name).replace(geometry)
+            (staging / destination.name).replace(destination)
+        except OSError:
+            if backup.exists():
+                backup.replace(geometry)
+            elif not (staging / geometry.name).exists():
+                geometry.unlink()
+            raise
+    return data
+
+
 class B2UE_OT_publish(bpy.types.Operator):
     bl_idname = "b2ue.publish_cameras"
     bl_label = "Опубликовать камеры"
     bl_description = "Записать монтаж камер в cameras.json для импорта в Unreal Engine"
+    include_geometry: BoolProperty(options={'SKIP_SAVE', 'HIDDEN'})
     save_ids: BoolProperty(
         name="Сохранить новые ID и все правки в .blend",
         description="Если нужны новые ID, Blender сохранит весь файл вместе с текущими изменениями",
@@ -72,6 +99,12 @@ class B2UE_OT_publish(bpy.types.Operator):
             layout.label(text="Существующий файл cameras.json будет заменён", icon='ERROR')
         else:
             layout.label(text="Файл публикации — cameras.json", icon='FILE')
+        if self.include_geometry:
+            layout.label(text="Меши активного слоя на текущем кадре, без анимации")
+            if destination.with_name("geometry.usdc").exists():
+                layout.label(text="Файл geometry.usdc будет заменён", icon='ERROR')
+            else:
+                layout.label(text="Геометрия — geometry.usdc")
         layout.prop(self, "save_ids")
         layout.label(text="При первой публикации включите эту опцию.")
         layout.separator()
@@ -87,8 +120,9 @@ class B2UE_OT_publish(bpy.types.Operator):
             if not path.is_absolute():
                 raise ValueError("Укажите полный путь или путь от папки сохранённого файла .blend с префиксом //")
             destination = path / "cameras.json"
-            data = publish(context.scene, destination, save_ids=self.save_ids,
-                           accept_changes=self.accept_changes, **settings.options(context))
+            export = publish_scene if self.include_geometry else publish
+            data = export(context.scene, destination, save_ids=self.save_ids,
+                          accept_changes=self.accept_changes, **settings.options(context))
         except (ValueError, RuntimeError, TypeError, OSError) as error:
             self.report({'ERROR'}, f"{context.scene.name_full} — {getattr(error, 'ru', error)}")
             return {'CANCELLED'}
@@ -97,7 +131,7 @@ class B2UE_OT_publish(bpy.types.Operator):
 
 
 class B2UE_PT_cameras(bpy.types.Panel):
-    bl_label = "Камеры для Unreal"
+    bl_label = "Сцена для Unreal"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "B2UE"
@@ -116,7 +150,8 @@ class B2UE_PT_cameras(bpy.types.Panel):
         else:
             layout.label(text=f"Кадры сцены {scene.frame_start} – {scene.frame_end}")
         layout.operator("b2ue.check_scene")
-        layout.operator("b2ue.publish_cameras")
+        layout.operator("b2ue.publish_cameras", text="Опубликовать сцену с USD").include_geometry = True
+        layout.operator("b2ue.publish_cameras").include_geometry = False
 
 
 classes = (B2UE_Settings, B2UE_OT_check, B2UE_OT_publish, B2UE_PT_cameras)

@@ -100,6 +100,30 @@ try:
 finally:
     bpy.app.handlers.frame_change_post.remove(disturb_selection)
 
+settings = scene.b2ue
+settings.directory = "//bundle/"
+bundle = lab / "bundle"
+cube = scene.objects["Cube"]
+cube.location.x = 2
+assert publish(include_geometry=True) == {'FINISHED'}
+restored()
+files = [bundle / name for name in ("cameras.json", "geometry.usdc")]
+initial = [p.read_bytes() for p in files]
+assert json.loads(initial[0])["scene_id"] == data["scene_id"]
+cube.hide_set(True)
+rejected(lambda: publish(include_geometry=True), "No polygon meshes")
+cube.hide_set(False)
+assert initial == [p.read_bytes() for p in files]
+settings.directory = "//edit/"
+scene.timeline_markers["B"].frame = 9
+assert publish(accept_changes=True, save_ids=True) == {'FINISHED'}
+edited = json.loads((lab / "edit/cameras.json").read_text())
+assert edited["shots"][0]["id"] == data["shots"][0]["id"]
+assert edited["shots"][1]["id"] != data["shots"][1]["id"]
+assert [c["id"] for c in edited["cameras"]] == [c["id"] for c in data["cameras"]]
+assert not (lab / "edit/geometry.usdc").exists()
+print("PASS scene publication, failed export rollback and camera-only edit")
+
 other = bpy.data.scenes.new("Inactive")
 try:
     build_publication(other)

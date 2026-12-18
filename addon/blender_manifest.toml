@@ -1,12 +1,12 @@
 schema_version = "1.0.0"
 id = "b2ue_cameras"
-version = "0.2.2"
-name = "Blender to Unreal Cameras"
-tagline = "Проверка и публикация монтажа камер для Unreal Sequencer"
+version = "0.3.0"
+name = "Blender to Unreal"
+tagline = "Монтаж камер и статическая геометрия USD для Unreal Engine"
 maintainer = "Blender to Unreal contributors"
 type = "add-on"
 blender_version_min = "5.3.0"
 license = ["SPDX:GPL-3.0-or-later"]
 
 [permissions]
-files = "Запись cameras.json и сохранение ID в .blend с вашего согласия"
+files = "Запись cameras.json, geometry.usdc и сохранение ID в .blend с вашего согласия"

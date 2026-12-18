@@ -14,7 +14,9 @@ entry = None
 @u.uclass()
 class B2UEImportOptions(u.Object):
     publication = u.uproperty(u.FilePath, meta={"Category": "Import", "FilePathFilter": "json"})
-    content_folder = u.uproperty(str, meta={"Category": "Import", "ToolTip": "New folder under /Game"})
+    content_folder = u.uproperty(str, meta={"Category": "Import", "ToolTip": "Folder under /Game"})
+    include_geometry = u.uproperty(bool, meta={"Category": "Import", "ToolTip": "Read geometry.usdc beside cameras.json"})
+    update_cameras_only = u.uproperty(bool, meta={"Category": "Import", "ToolTip": "Update an existing B2UE scene with USD"})
 
 
 def unique_fields(pairs):
@@ -26,7 +28,7 @@ def unique_fields(pairs):
     return result
 
 
-def import_file(filename, folder):
+def import_file(filename, folder, include_geometry=False, update_cameras_only=False):
     directory = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "B2UE"
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"import-{uuid4().hex}.json"
@@ -46,7 +48,16 @@ def import_file(filename, folder):
                 for key in ("cameras", "shots"):
                     if isinstance(data.get(key), list):
                         report[key] = len(data[key])
-            import_publication(data, folder, warn=warn, start_at_zero=True)
+            if include_geometry or update_cameras_only:
+                if include_geometry and update_cameras_only:
+                    raise ValueError("Choose either Include Geometry or Update Cameras Only")
+                if source.name != "cameras.json":
+                    raise ValueError("Select cameras.json for a scene publication")
+                from .bundle import import_bundle
+                report["mode"] = "full" if include_geometry else "cameras"
+                import_bundle(source.parent, folder, mode=report["mode"], warn=warn, start_at_zero=True)
+            else:
+                import_publication(data, folder, warn=warn, start_at_zero=True)
             report.update(status="success", map=folder + "/Animatic", sequence=folder + "/LS_Animatic")
         except Exception as error:
             report["error"] = str(error)
@@ -56,11 +67,11 @@ def import_file(filename, folder):
 
 
 def choose(options):
-    return u.EditorDialog.show_object_details_view("Import Blender Cameras into a new map", options)
+    return u.EditorDialog.show_object_details_view("Import Blender Scene", options)
 
 
 def notify(message):
-    u.EditorDialog.show_message("Blender Cameras", message, u.AppMsgType.OK)
+    u.EditorDialog.show_message("Blender Scene", message, u.AppMsgType.OK)
 
 
 @u.uclass()
@@ -72,7 +83,8 @@ class B2UEImportEntry(u.ToolMenuEntryScript):
         if not choose(options):
             return
         try:
-            report, path = import_file(options.publication.file_path, options.content_folder)
+            report, path = import_file(options.publication.file_path, options.content_folder,
+                                       options.include_geometry, options.update_cameras_only)
         except OSError as error:
             notify(f"Cannot write report. Check Saved/B2UE and the Content Browser.\n{error}")
             return
@@ -85,7 +97,7 @@ def register():
     global entry
     if entry is None:
         entry = B2UEImportEntry()
-        entry.init_entry("B2UE", MENU, "B2UE", "ImportCameras", "Import Blender Cameras...",
-                         "Check cameras.json and create a new map and Level Sequence")
+        entry.init_entry("B2UE", MENU, "B2UE", "ImportCameras", "Import Blender Scene...",
+                         "Import cameras, optionally with geometry.usdc, or update the cameras")
         entry.register_menu_entry()
         u.ToolMenus.get().refresh_all_widgets()

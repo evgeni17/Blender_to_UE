@@ -11,8 +11,11 @@ import bpy
 from mathutils import Matrix, Quaternion
 from pxr import Gf, Sdf, Usd, UsdGeom
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from display_color import read_colors
+if __package__:
+    from .display_color import read_colors
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from display_color import read_colors
 
 
 def digest(value):
@@ -97,8 +100,8 @@ def author(stage, path, data, rows):
 
 def publish(output, layer=None, cell=0):
     output = Path(output).resolve()
-    if not bpy.app.background or bpy.context.mode != "OBJECT":
-        raise RuntimeError("Run in background Blender in Object Mode")
+    if bpy.context.mode != "OBJECT":
+        raise RuntimeError("Switch to Object Mode")
     if output.exists() or output.suffix != ".usdc" or cell < 0:
         raise ValueError("Choose a new .usdc file and nonnegative cell size")
     if bpy.context.scene.unit_settings.scale_length != 1:
