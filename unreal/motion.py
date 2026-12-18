@@ -35,7 +35,7 @@ def tint(folder, name, rgb):
     return mat
 
 
-def install(directory, data, folder, sequence, warn):
+def install(directory, data, folder, sequence, warn, *, studio=False):
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     first, end = sequence.get_playback_start(), sequence.get_playback_end()
     timeline = data["timeline"]
@@ -87,6 +87,76 @@ def install(directory, data, folder, sequence, warn):
         lamp.set_actor_label("B2UE Preview " + str(yaw))
         sun = lamp.get_component_by_class(u.DirectionalLightComponent)
         sun.set_mobility(u.ComponentMobility.MOVABLE)
-        sun.set_intensity(intensity)
+        sun.set_intensity(intensity * .37 if studio else intensity)
         sun.set_cast_shadows(False)
+    if studio:
+        background(folder + "/Preview")
     save_sequence(u.get_editor_subsystem(u.EditorAssetSubsystem), sequence)
+
+
+def world_material(folder):
+    tools = u.AssetToolsHelpers.get_asset_tools()
+    assets = u.get_editor_subsystem(u.EditorAssetSubsystem)
+    mat = tools.create_asset("M_World",folder,u.Material,u.MaterialFactoryNew())
+    mat.set_editor_property("two_sided",True)
+    mat.set_editor_property("used_with_nanite",True)
+    edit = u.MaterialEditingLibrary
+    color = edit.create_material_expression(mat,u.MaterialExpressionVertexColor,-700,0)
+    decode = edit.create_material_expression(mat,u.MaterialExpressionPower,-500,0)
+    decode.set_editor_property("const_exponent",2.2)
+    if not edit.connect_material_expressions(color,"",decode,"Base"):
+        raise RuntimeError("Cannot connect vertex color")
+    if not edit.connect_material_property(decode,"",u.MaterialProperty.MP_BASE_COLOR):
+        raise RuntimeError("Cannot connect base color")
+    ambient = edit.create_material_expression(mat,u.MaterialExpressionMultiply,-250,150)
+    ambient.set_editor_property("const_b",.3)
+    if not edit.connect_material_expressions(decode,"",ambient,"A"):
+        raise RuntimeError("Cannot connect ambient")
+    if not edit.connect_material_property(ambient,"",u.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Cannot connect emissive color")
+    edit.recompile_material(mat)
+    if not assets.save_loaded_asset(mat,only_if_is_dirty=False):
+        raise RuntimeError("Cannot save preview material")
+    return mat
+
+
+def preview_layer(path, folder, groups, updating):
+    from pxr import Sdf, Usd, UsdGeom
+    if not updating:
+        world_material(folder + "/Preview")
+    stage = Usd.Stage.Open(str(path)) if updating else Usd.Stage.CreateNew(str(path))
+    root = stage.GetRootLayer()
+    if updating:
+        root.Clear()
+    root.subLayerPaths = ["geometry.usdc"]
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1)
+    for key in groups:
+        stage.OverridePrim(key).CreateAttribute("unrealMaterial", Sdf.ValueTypeNames.String).Set(
+            folder + "/Preview/M_World.M_World")
+    root.Save()
+
+
+def background(folder):
+    assets = u.get_editor_subsystem(u.EditorAssetSubsystem)
+    tools = u.AssetToolsHelpers.get_asset_tools()
+    mat = tools.create_asset("M_StudioBackground",folder,u.Material,u.MaterialFactoryNew())
+    mat.set_editor_property("two_sided",True)
+    mat.set_editor_property("shading_model",u.MaterialShadingModel.MSM_UNLIT)
+    edit = u.MaterialEditingLibrary
+    color = edit.create_material_expression(mat,u.MaterialExpressionConstant3Vector,-200,0)
+    color.set_editor_property("constant",u.LinearColor(.14,.37,.57,1.))
+    if not edit.connect_material_property(color,"",u.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Cannot connect studio background")
+    edit.recompile_material(mat)
+    if not assets.save_loaded_asset(mat):
+        raise RuntimeError("Cannot save studio background")
+    actor = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.StaticMeshActor,u.Vector())
+    actor.set_actor_label("Preview Background")
+    sphere = actor.static_mesh_component
+    sphere.set_mobility(u.ComponentMobility.MOVABLE)
+    sphere.set_static_mesh(u.load_asset("/Engine/BasicShapes/Sphere"))
+    sphere.set_material(0,mat)
+    sphere.set_editor_property("cast_shadow",False)
+    sphere.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    actor.set_actor_scale3d(u.Vector(1500,1500,1500))

@@ -35,7 +35,12 @@ def placements(path, scene_id, *, motion_hash=None):
         raise ValueError("Missing or mismatched Motion folder for this USD")
     groups = {}
     seen = set()
+    direct = stage.GetRootLayer().customLayerData.get("b2ue_meshes", False)
     for prim in stage.Traverse():
+        if direct and prim.IsA(UsdGeom.Mesh):
+            uid = int(prim.GetName().removeprefix("Item_"))
+            groups[str(prim.GetPath())] = [uid]
+            seen.add(uid)
         if prim.IsA(UsdGeom.PointInstancer):
             pi = UsdGeom.PointInstancer(prim)
             ids = list(pi.GetIdsAttr().Get() or [])
@@ -45,14 +50,21 @@ def placements(path, scene_id, *, motion_hash=None):
             seen.update(ids)
     if (not groups and not motion_hash) or len(seen) != sum(map(len, groups.values())):
         raise ValueError("Missing or duplicate placement IDs")
-    return groups
+    return groups, direct
 
 
-def attach(stage, world, layer, groups):
+def attach(stage, world, layer, groups, direct):
     stage.set_root_layer(layer)
     mapping = {}
     for actor in u.GameplayStatics.get_all_actors_of_class(world, u.Actor):
-        for component in actor.get_components_by_class(u.InstancedStaticMeshComponent):
+        cls = u.StaticMeshComponent if direct else u.InstancedStaticMeshComponent
+        for component in actor.get_components_by_class(cls):
+            if direct:
+                path = stage.get_source_prim_path(component)
+                if path and component.static_mesh:
+                    uid, = groups.pop(path)
+                    mapping[str(uid)] = [path, 0]
+                continue
             parent = component.get_attach_parent()
             path = stage.get_source_prim_path(parent) if parent else None
             if not path:
@@ -113,7 +125,16 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False, warn=u.lo
     elif mode == "full" and "motion" in state:
         raise ValueError("Missing Motion folder. Use Update Cameras Only")
     if USD in changed:
-        groups = placements(source / USD, state["scene_id"], motion_hash=motion_hash)
+        groups, direct = placements(source / USD, state["scene_id"], motion_hash=motion_hash)
+        if direct and not motion:
+            raise ValueError("Individual meshes require a motion publication")
+        if updating and direct != state.get("direct", False):
+            raise ValueError("Changing USD layout requires a new publication")
+        state["direct"] = direct
+    if state.get("direct"):
+        layer = (target / "Preview.usda").relative_to(project).as_posix()
+        if updating and checksum(project / layer) != state["preview_hash"]:
+            raise ValueError("Modified preview layer")
 
     tag = u.Name("B2UE_" + state["owner"])
     map_path = folder + "/Animatic"
@@ -168,9 +189,12 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False, warn=u.lo
         cached = Sdf.Layer.Find(str(target / USD))
         if cached:
             cached.Reload(True)
-        state["placements"] = attach(stage, world, layer, groups)
+        if direct:
+            clips.preview_layer(project / layer, folder, groups, updating)
+            state["preview_hash"] = checksum(project / layer)
+        state["placements"] = attach(stage, world, layer, groups, direct)
         if motion and not updating:
-            clips.install(source / "Motion", motion, folder, sequence, warn)
+            clips.install(source / "Motion", motion, folder, sequence, warn, studio=direct)
             state["motion"] = motion
         if not saving.save_map(world, map_path):
             raise RuntimeError("Could not save the combined map")

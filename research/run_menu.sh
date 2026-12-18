@@ -20,6 +20,7 @@ test -s "$lab/Content/AddonTest/Animatic.umap"
 test -s "$lab/Content/AddonTest/LS_Animatic.uasset"
 cat "$lab/passed.txt"
 cat "$lab/animated.txt"
+cat "$lab/world.txt"
 # The verifier reads deformed vertices via Geometry Script. The importer ran without it.
 echo '{"FileVersion":3,"EngineAssociation":"5.8","Plugins":[{"Name":"GeometryScripting","Enabled":true}]}' > "$lab/Lab.uproject"
 "$editor" "$lab/Lab.uproject" -UserDir="$lab/user" -ExecutePythonScript="$PWD/research/motion_reopen.py" \

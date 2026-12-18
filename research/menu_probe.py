@@ -109,3 +109,16 @@ assert u.get_editor_subsystem(u.EditorAssetSubsystem).save_loaded_asset(seq, onl
 run(source, folder, "success", geometry=True)
 run(lab / "animated_edit/cameras.json", folder, "success", update=True)
 (lab / "animated.txt").write_text("PASS motion import and update")
+
+folder = "/Game/World"
+source = lab / "world/cameras.json"
+run(source, folder, "success", geometry=True)
+world = editor.get_editor_world()
+stage, = u.GameplayStatics.get_all_actors_of_class(world, u.UsdStageActor)
+static, = [c for a in u.GameplayStatics.get_all_actors_of_class(world, u.Actor)
+           for c in a.get_components_by_class(u.StaticMeshComponent) if c.static_mesh and stage.get_source_prim_path(c)]
+assert static.get_material(0).get_name() == "M_World", static.get_material(0)
+assert len(u.GameplayStatics.get_all_actors_of_class(world, u.SkeletalMeshActor)) == 1
+assert len(u.GameplayStatics.get_all_actors_of_class(world, u.GeometryCacheActor)) == 1
+run(source, folder, "success", geometry=True)
+(lab / "world.txt").write_text("PASS baked skeleton and static preview")

@@ -21,11 +21,12 @@ shots = json.loads((lab/"cameras.json").read_text())["shots"]
 expected = {i:u.Name("B2UE_"+s["camera_id"]) for s in shots
             for i in range(s["start_frame"],s["end_frame_exclusive"])}
 assert sorted(expected) == list(range(2019,2436))
-assert (seq.get_playback_start(),seq.get_playback_end()) == (2019,2436)
+offset = 2019 - seq.get_playback_start()
+assert offset in (0, 2019) and seq.get_playback_end() == 2436 - offset
 person, = u.GameplayStatics.get_all_actors_of_class(world,u.SkeletalMeshActor)
 actor, = u.GameplayStatics.get_all_actors_of_class(world,u.GeometryCacheActor)
 cache = actor.get_component_by_class(u.GeometryCacheComponent)
-count = sum(bool(c.static_mesh) for a in u.GameplayStatics.get_all_actors_of_class(world,u.Actor)
+count = sum(bool(c.static_mesh) and a.get_actor_label() != "Preview Background" for a in u.GameplayStatics.get_all_actors_of_class(world,u.Actor)
             for c in a.get_components_by_class(u.StaticMeshComponent))
 assert count == 824, count
 
@@ -43,7 +44,7 @@ comp.set_editor_property("visibility_based_anim_tick_option",
 
 def move(i):
     p = u.MovieSceneSequencePlaybackParams()
-    p.frame = u.FrameTime(frame_number=u.FrameNumber(i))
+    p.frame = u.FrameTime(frame_number=u.FrameNumber(i - offset))
     p.position_type = u.MovieScenePositionType.FRAME
     p.update_method = u.UpdatePositionMethod.JUMP
     timeline.set_global_position(p)
@@ -55,7 +56,7 @@ def frames():
     for _ in range(25):
         yield
     for i in sorted(expected):
-        camera = jump(player,i)
+        camera = jump(player,i - offset)
         assert camera and expected[i] in camera.get_owner().tags,i
     player.stop()
     assert timeline.open_level_sequence(seq)

@@ -45,6 +45,8 @@ def bake(directory, data):
     if first < 0 or end > 1048574:
         raise ValueError("Для анимации нужен неотрицательный диапазон с запасом одного кадра")
     rigs, cache = partition()
+    if bpy.context.mode != "OBJECT" or scene.unit_settings.scale_length != 1:
+        raise ValueError("Для анимации нужны Object Mode и масштаб 1 м на единицу")
     objects = set(cache).union(*rigs.values())
     if not objects:
         raise ValueError("Нет мешей для анимации. Отключите экспорт движения.")
@@ -57,6 +59,18 @@ def bake(directory, data):
     try:
         scene.frame_end = end
         scene.frame_start, scene.frame_end = first, end - 1
+        if scene.b2ue.world_bake:
+            from .evaluated import moving, export_world
+            cache = moving(scene, cache, first, end)
+            objects = set(cache).union(*rigs.values())
+            if not objects:
+                raise ValueError("Движение не найдено. Отключите экспорт анимации.")
+            scene.frame_set(frame, subframe=sub)
+            if rigs:
+                path = directory / "Skin_000.fbx"
+                export_world(path, sorted(objects.difference(cache), key=lambda o: o.name), first, end-1)
+                files.append(path)
+                rigs = {}
         scene.frame_set(first)
         for i, (rig, meshes) in enumerate(rigs.items()):
             path = directory / f"Skin_{i:03d}.fbx"

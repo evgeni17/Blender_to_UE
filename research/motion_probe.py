@@ -42,3 +42,16 @@ assert rig.name == "Armature" and selected == set(bpy.context.selected_objects)
 settings.directory = "//animated_edit/"
 scene.timeline_markers["Cut"].frame = 7
 assert publish(save_ids=True, accept_changes=True) == {'FINISHED'}
+
+# A keyed but stationary mesh with very small scale must stay in USD.
+settings.directory = "//world/"
+settings.world_bake = True
+cube = scene.objects["Cube"]
+cube.scale = (1e-8,) * 3
+for vertex in cube.data.vertices:
+    vertex.co *= 1e8
+cube.keyframe_insert("location", frame=3)
+before = [len(items) for items in (bpy.data.scenes, bpy.data.armatures, bpy.data.actions, bpy.data.objects)]
+assert publish(include_geometry=True) == {'FINISHED'}
+assert before == [len(items) for items in (bpy.data.scenes, bpy.data.armatures, bpy.data.actions, bpy.data.objects)]
+assert bpy.context.scene == scene and set(bpy.context.selected_objects) == selected

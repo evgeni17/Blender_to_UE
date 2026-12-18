@@ -11,6 +11,7 @@ from .export_blender import build_publication, publish
 
 class B2UE_Settings(bpy.types.PropertyGroup):
     directory: StringProperty(name="Папка", subtype="DIR_PATH", default="//publication/")
+    world_bake: BoolProperty(name="Общий скелет в мировых координатах")
     motion: BoolProperty(name="Анимация мешей (FBX и Alembic)")
     custom: BoolProperty(name="Задать диапазон кадров")
     first: IntProperty(name="Начало", default=1, min=-1048574, max=1048574)
@@ -66,7 +67,11 @@ def publish_scene(scene, destination, **options):
         if scene.b2ue.motion:
             from .motion import bake
             excluded = bake(staging / motion.name, data)
-        export_geometry(staging / geometry.name, exclude=excluded, fallback="MATERIAL")
+        if excluded and scene.b2ue.world_bake:
+            from .evaluated import write_static
+            write_static(staging / geometry.name, excluded)
+        else:
+            export_geometry(staging / geometry.name, exclude=excluded, fallback="MATERIAL")
         backup = staging / "previous.usdc"
         if geometry.is_file():
             geometry.replace(backup)
@@ -164,6 +169,8 @@ class B2UE_PT_cameras(bpy.types.Panel):
             layout.label(text=f"Кадры сцены {scene.frame_start} – {scene.frame_end}")
         layout.operator("b2ue.check_scene")
         layout.prop(settings, "motion")
+        if settings.motion:
+            layout.prop(settings, "world_bake")
         layout.operator("b2ue.publish_cameras", text="Опубликовать сцену с USD").include_geometry = True
         layout.operator("b2ue.publish_cameras").include_geometry = False
 

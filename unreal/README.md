@@ -1,4 +1,6 @@
-# Импорт сцены в Unreal Editor 5.8 · B2UE 0.4.0
+# Импорт сцены в Unreal Editor 5.8 · B2UE 0.5.0
+
+[Установка и первая передача](../INSTALL.md)
 
 1. Закройте редактор проекта. Распакуйте `dist/B2UE.zip` в папку `Plugins` рядом с файлом проекта. Проверьте путь `Plugins/B2UE/B2UE.uplugin`. Для сборки архива из исходников выполните `python3 unreal/build.py` из корня репозитория.
 2. Откройте проект. Плагин подключает USD Importer, Alembic Importer, Geometry Cache, Python Script Plugin, Sequencer Scripting, Media Compositing и Editor Scripting Utilities. Если команда отсутствует, проверьте B2UE в Edit → Plugins и Enable Python Override в Editor Preferences → Python. После включения перезапустите редактор.
@@ -17,6 +19,8 @@
 ## Движение и предпросмотр
 
 При включённом **Include Geometry** плагин проверяет связь USD с папкой `Motion`, контрольные суммы клипов, ID сцены и интервал монтажа. Файлы FBX и Alembic преобразуются в ассеты UE под `Motion` в Content Browser. Скелетные клипы и Geometry Cache находятся на отдельных дорожках мастера. Для просмотра откройте `LS_Animatic` и включите привязку к Camera Cuts.
+
+Для общего скелета плагин создаёт отдельный слой Source/Preview.usda, материал окружения M_World и голубой фон Preview Background. Фон можно скрыть в Outliner.
 
 При импорте движения создаются четыре направленных источника без теней. Это свет для просмотра. Положение, энергия и анимация источников из Blender не переносятся. Материалы в `Preview` используют непрозрачный цвет слота. Проверьте предупреждения в отчёте при несовпадении имён. Соответствие итогового кадра Workbench и AgX не гарантируется.
 
