@@ -20,7 +20,7 @@ b2ue.notify = messages.append
 
 def run(file, folder, status, *, geometry=False, update=False):
     def fill(options):
-        assert options.content_folder.startswith("/Game/")
+        assert options.content_folder.startswith("/Game/") and options.include_geometry
         options.publication = u.FilePath(file_path=str(file))
         options.content_folder = folder
         options.include_geometry = geometry
@@ -33,6 +33,8 @@ def run(file, folder, status, *, geometry=False, update=False):
     new, = set(reports.glob("import-*.json")) - before
     report = json.loads(new.read_text())
     assert report["status"] == status and str(new) in messages[-1], report
+    if status == "success":
+        assert all(item["sequence"] in messages[-1] for item in report["scenes"])
     return report
 
 
@@ -122,3 +124,12 @@ assert len(u.GameplayStatics.get_all_actors_of_class(world, u.SkeletalMeshActor)
 assert len(u.GameplayStatics.get_all_actors_of_class(world, u.GeometryCacheActor)) == 1
 run(source, folder, "success", geometry=True)
 (lab / "world.txt").write_text("PASS baked skeleton and static preview")
+
+folder = "/Game/Multi"
+report = run(lab / "multi/scenes.json", folder, "success", geometry=True)
+assert len(report["scenes"]) == report["shots"] == 3
+assert len(set(s["sequence"] for s in report["scenes"])) == 3
+assert sorted(u.load_asset(s["sequence"]).get_playback_end() for s in report["scenes"]) == [1, 2, 7]
+updated = run(lab / "multi_edit/scenes.json", folder, "success", geometry=True, update=True)
+assert report["scenes"] == updated["scenes"]
+(lab / "multi.txt").write_text("PASS three independent maps and masters, update")

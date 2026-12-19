@@ -21,6 +21,7 @@ scene.timeline_markers.new("Cut", frame=6).camera = scene.camera
 settings = scene.b2ue
 settings.directory = "//animated/"
 settings.motion = settings.custom = True
+settings.world_bake = False
 settings.first, settings.last = 3, 9
 poses = []
 vertices = []

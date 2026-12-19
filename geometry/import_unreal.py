@@ -48,7 +48,7 @@ def placements(path, scene_id, *, motion_hash=None):
                 raise ValueError("Missing placement IDs")
             groups[str(prim.GetPath())] = ids
             seen.update(ids)
-    if (not groups and not motion_hash) or len(seen) != sum(map(len, groups.values())):
+    if (not groups and not motion_hash and not stage.GetRootLayer().customLayerData.get("b2ue_empty")) or len(seen) != sum(map(len, groups.values())):
         raise ValueError("Missing or duplicate placement IDs")
     return groups, direct
 
@@ -106,6 +106,11 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False, warn=u.lo
     changed = {name for name in hashes if hashes[name] != state["sha256"].get(name)}
     if CAM in changed:
         package = json.loads((source / CAM).read_text(encoding="utf-8-sig"))
+        if __package__ == "b2ue":
+            from .names import labels
+            from .package_validation import validate_package
+            validate_package(package)
+            labels(package)
         if updating and package["scene_id"] != state["scene_id"]:
             raise ValueError("Different Blender scene")
         state["scene_id"] = package["scene_id"]
@@ -126,8 +131,10 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False, warn=u.lo
         raise ValueError("Missing Motion folder. Use Update Cameras Only")
     if USD in changed:
         groups, direct = placements(source / USD, state["scene_id"], motion_hash=motion_hash)
-        if direct and not motion:
-            raise ValueError("Individual meshes require a motion publication")
+        if direct:
+            from . import motion as clips
+            if not updating and assets.does_directory_exist(folder + "/Preview"):
+                raise ValueError("Choose a new folder for preview assets")
         if updating and direct != state.get("direct", False):
             raise ValueError("Changing USD layout requires a new publication")
         state["direct"] = direct
@@ -196,6 +203,8 @@ def import_bundle(source, folder, *, mode="full", start_at_zero=False, warn=u.lo
         if motion and not updating:
             clips.install(source / "Motion", motion, folder, sequence, warn, studio=direct)
             state["motion"] = motion
+        elif direct and not updating:
+            clips.lighting(folder, studio=True)
         if not saving.save_map(world, map_path):
             raise RuntimeError("Could not save the combined map")
     if changed:

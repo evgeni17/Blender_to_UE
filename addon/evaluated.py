@@ -183,8 +183,9 @@ def write_static(output, exclude):
             colors = np.repeat(colors, counts, axis=0)
             domain = "faceVarying"
         geom.CreateDisplayColorPrimvar(domain).Set(vec(colors[:, :3]))
-    with (output.parent / "Motion/motion.json").open("rb") as stream:
-        checksum = hashlib.file_digest(stream, "sha256").hexdigest()
-    stage.GetRootLayer().customLayerData = dict(b2ue_scene_id=bpy.context.scene["b2ue_scene_id"],
-                                                b2ue_motion=checksum, b2ue_meshes=True)
+    meta = dict(b2ue_scene_id=bpy.context.scene["b2ue_scene_id"], b2ue_meshes=True, b2ue_empty=not seen)
+    if exclude:
+        with (output.parent / "Motion/motion.json").open("rb") as stream:
+            meta["b2ue_motion"] = hashlib.file_digest(stream, "sha256").hexdigest()
+    stage.GetRootLayer().customLayerData = meta
     stage.GetRootLayer().Save()

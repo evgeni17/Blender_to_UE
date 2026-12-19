@@ -5,6 +5,25 @@ from pathlib import Path
 import unreal as u
 
 lab = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+index = json.loads((lab / "multi/scenes.json").read_text())
+for item in index["scenes"]:
+    target = "/Game/Multi/" + item["folder"]
+    package = json.loads((lab / "multi_edit" / item["folder"] / "cameras.json").read_text())
+    assert u.get_editor_subsystem(u.LevelEditorSubsystem).load_level(target + "/Animatic")
+    world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+    owner, = u.GameplayStatics.get_all_actors_of_class(world, u.LevelSequenceActor)
+    seq = u.load_asset(target + "/LS_Animatic")
+    assert owner.get_sequence() == seq
+    assert seq.get_display_rate().numerator == package["timeline"]["fps"]["numerator"]
+    assert u.get_editor_subsystem(u.EditorAssetSubsystem).get_metadata_tag(seq, "B2UE_SceneId") == item["scene_id"]
+    track, = seq.find_tracks_by_type(u.MovieSceneCinematicShotTrack)
+    section, = track.get_sections()
+    names = [str(binding.get_display_name()) for binding in section.get_sequence().get_bindings()]
+    assert package["cameras"][0]["name"] in names, names
+    animated = seq.get_playback_end() == 7
+    for cls in (u.SkeletalMeshActor, u.GeometryCacheActor):
+        assert len(u.GameplayStatics.get_all_actors_of_class(world, cls)) == int(animated)
+
 folder = "/Game/Animated"
 assert u.get_editor_subsystem(u.LevelEditorSubsystem).load_level(folder + "/Animatic")
 world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()

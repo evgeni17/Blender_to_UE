@@ -10,6 +10,7 @@ from bl_ext.user_default.b2ue_cameras import evaluated, motion
 lab, reference = map(Path, sys.argv[-2:])
 scene = bpy.context.scene
 scene.frame_set(2053)
+scene.b2ue.all_scenes = False
 scene.b2ue.motion = scene.b2ue.world_bake = True
 scene.b2ue.directory = str(lab / "publication")
 moving = evaluated.moving

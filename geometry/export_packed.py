@@ -99,7 +99,7 @@ def author(stage, path, data, rows):
     pi.CreateScalesAttr([r[3] for r in rows])
 
 
-def publish(output, layer=None, cell=0, *, exclude=(), fallback="OBJECT"):
+def publish(output, layer=None, cell=0, *, exclude=(), fallback="OBJECT", slot_name=str):
     output = Path(output).resolve()
     if bpy.context.mode != "OBJECT":
         raise RuntimeError("Switch to Object Mode")
@@ -124,7 +124,7 @@ def publish(output, layer=None, cell=0, *, exclude=(), fallback="OBJECT"):
         if pointer not in radii:
             radii[pointer] = max(v.co.length for v in obj.data.vertices)
         bake, rotation, scale = split_transform(item.matrix_world, radii[pointer])
-        slots = tuple(s.material.name_full if s.material else None for s in obj.material_slots)
+        slots = tuple(slot_name(s.material.name_full) if s.material else None for s in obj.material_slots)
         key = (pointer, tuple(obj.color), slots, tuple(map(tuple, bake)))
         if key not in cache:
             data = prototype(obj, bake, layer, slots, fallback)

@@ -49,7 +49,7 @@ settings.scope = "ALL"
 bpy.ops.wm.save_as_mainfile(filepath=str(source))
 before = source.read_bytes()
 assert check() == {'FINISHED'}
-rejected(publish, "Сохранить новые ID")
+rejected(lambda: publish(save_ids=False), "Сохранить новые ID")
 assert source.read_bytes() == before and not output.exists()
 assert "b2ue_scene_id" not in scene and "b2ue_camera_id" not in a
 assert publish(save_ids=True) == {'FINISHED'}
@@ -102,6 +102,7 @@ finally:
 
 settings = scene.b2ue
 settings.directory = "//bundle/"
+settings.motion = False
 bundle = lab / "bundle"
 cube = scene.objects["Cube"]
 cube.location.x = 2

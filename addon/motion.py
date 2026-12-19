@@ -1,10 +1,12 @@
 """Partition visible meshes and bake the camera interval including its end boundary."""
+from contextlib import contextmanager
 import hashlib
 import json
 
 import bpy
 
 from .export_skin import export_skin
+from .names import latin, slug
 
 
 def animated(obj):
@@ -38,18 +40,53 @@ def partition():
     return rigs, cache
 
 
-def bake(directory, data):
+@contextmanager
+def export_names(objects, rigs):
+    # FBX and Alembic read names directly from Blender. Restore them before saving IDs.
+    renamed = []
+    def rename(item):
+        if item and latin(item.name) != item.name:
+            if getattr(item, "library", None):
+                raise ValueError(f"Для транслитерации сделайте ресурс локальным — {item.name}")
+            renamed.append((item, item.name))
+            item.name = slug(item.name)
+            if latin(item.name) != item.name:
+                raise ValueError(f"Нельзя переименовать ресурс — {item.name}")
+
+    try:
+        for obj in sorted(objects, key=lambda o: o.name):
+            rename(obj)
+            rename(obj.data)
+            for slot in obj.material_slots:
+                rename(slot.material)
+        for rig in rigs:
+            rename(rig)
+            rename(rig.data)
+            for bone in rig.data.bones:
+                rename(bone)
+        yield
+    finally:
+        for item, name in reversed(renamed):
+            item.name = name
+
+
+def bake(directory, data, world_bake):
+    rigs, cache = partition()
+    objects = set(cache).union(*rigs.values())
+    if not objects:
+        return set()
+    with export_names(objects, {} if world_bake else rigs):
+        return _bake(directory, data, world_bake, rigs, cache, objects)
+
+
+def _bake(directory, data, world_bake, rigs, cache, objects):
     scene = bpy.context.scene
     timeline = data["timeline"]
     first, end = timeline["start_frame"], timeline["end_frame_exclusive"]
     if first < 0 or end > 1048574:
         raise ValueError("Для анимации нужен неотрицательный диапазон с запасом одного кадра")
-    rigs, cache = partition()
     if bpy.context.mode != "OBJECT" or scene.unit_settings.scale_length != 1:
         raise ValueError("Для анимации нужны Object Mode и масштаб 1 м на единицу")
-    objects = set(cache).union(*rigs.values())
-    if not objects:
-        raise ValueError("Нет мешей для анимации. Отключите экспорт движения.")
     directory.mkdir()
     selected = list(bpy.context.selected_objects)
     active = bpy.context.view_layer.objects.active
@@ -59,12 +96,13 @@ def bake(directory, data):
     try:
         scene.frame_end = end
         scene.frame_start, scene.frame_end = first, end - 1
-        if scene.b2ue.world_bake:
+        if world_bake:
             from .evaluated import moving, export_world
             cache = moving(scene, cache, first, end)
             objects = set(cache).union(*rigs.values())
             if not objects:
-                raise ValueError("Движение не найдено. Отключите экспорт анимации.")
+                directory.rmdir()
+                return set()
             scene.frame_set(frame, subframe=sub)
             if rigs:
                 path = directory / "Skin_000.fbx"

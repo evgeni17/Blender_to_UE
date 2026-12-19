@@ -14,6 +14,6 @@ with ZipFile(target, "w", ZIP_DEFLATED) as archive:
     archive.write(ui.parent / "geometry/import_unreal.py", f"{root}/b2ue/bundle.py")
     archive.write(ui.parent / "geometry/import_skin.py", f"{root}/b2ue/import_skin.py")
     archive.write(ui / "motion.py", f"{root}/b2ue/motion.py")
-    for module in ("import_unreal.py", "package_validation.py", "timing.py"):
+    for module in ("names.py", "import_unreal.py", "package_validation.py", "timing.py"):
         archive.write(camera / module, f"{root}/b2ue/{module}")
 print(target)

@@ -81,6 +81,12 @@ def install(directory, data, folder, sequence, warn, *, studio=False):
             if rgb not in materials:
                 materials[rgb] = tint(folder + "/Preview", f"M_Tint{len(materials):03d}", rgb)
             component.set_material(i, materials[rgb])
+    lighting(folder, studio)
+    save_sequence(u.get_editor_subsystem(u.EditorAssetSubsystem), sequence)
+
+
+def lighting(folder, studio):
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     for pitch, yaw, intensity in [(-48, -35, 7.), (-25, 145, 3.5), (30, 55, 2.), (35, -125, 2.)]:
         rotation = u.Rotator(roll=0, pitch=pitch, yaw=yaw)
         lamp = actors.spawn_actor_from_class(u.DirectionalLight, u.Vector(0, 0, 500), rotation)
@@ -91,7 +97,6 @@ def install(directory, data, folder, sequence, warn, *, studio=False):
         sun.set_cast_shadows(False)
     if studio:
         background(folder + "/Preview")
-    save_sequence(u.get_editor_subsystem(u.EditorAssetSubsystem), sequence)
 
 
 def world_material(folder):
