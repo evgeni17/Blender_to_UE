@@ -2,6 +2,7 @@
 .DS_Store
 /AGENTS.md
 /blender_test/
+/blender_out/
 *.blend
 *.blend[0-9]*
 *.blend@

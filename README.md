@@ -70,3 +70,11 @@ Run `bash research/run_menu.sh` on macOS to test both installed plugins in a tem
 [Blender extension](addon/) · [Unreal plugin](unreal/) · [Camera format](camera/FORMAT.md) · [Test results](research/pilot/plugins.md) · [Development plan](PIPELINE.md) · [Alternative tools](docs/comparison.ru.md)
 
 The detailed engineering notes are in Russian.
+
+## Licensing and credits
+
+The [Blender extension](addon/blender_manifest.toml) and the Python modules packaged with it by [the build script](addon/build.py) are distributed under [GPL-3.0-or-later](addon/COPYING). There is no repository-wide license. No separate reuse license is granted here for the Unreal plugin as a whole, the documentation or the cover illustration.
+
+The [comparison test](research/camera_unreal.py) uses short excerpts from [Blender For UnrealEngine 4.4.8](https://github.com/xavier150/Blender-For-UnrealEngine-Addons/blob/ea415063a014ac519e9f9f80e5e7a4458b2356a2/blender_for_unrealengine/bfu_import_module/sequencer_import.py) by Xavier Loux (BleuRaven), [GPL-3.0-or-later](addon/COPYING), to locate lines for an in-memory timing experiment. Neither plugin ships with BFU.
+
+B2UE is an independent project. Blender and Unreal Engine are installed separately. B2UE does not include Epic engine code or assets.

@@ -42,6 +42,11 @@ def headless_importer(module, fix_timing):
     import inspect
     import textwrap
 
+    # BFU 4.4.8 match strings below are excerpts from sequencer_import.py.
+    # SPDX-FileCopyrightText: Xavier Loux (BleuRaven)
+    # SPDX-License-Identifier: GPL-3.0-or-later
+    # https://github.com/xavier150/Blender-For-UnrealEngine-Addons/blob/ea415063a014ac519e9f9f80e5e7a4458b2356a2/blender_for_unrealengine/bfu_import_module/sequencer_import.py
+    # See ../addon/COPYING. The test applies local edits in memory only.
     source = textwrap.dedent(inspect.getsource(module.create_sequencer))
     replacements = [("unreal.EditorAssetLibrary.sync_browser_to_objects([seq.get_path_name()])", "pass")]
     if fix_timing:

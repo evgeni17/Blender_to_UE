@@ -66,3 +66,11 @@ python3 release.py
 Команда `bash research/run_menu.sh` проверяет оба установленных плагина во временном проекте на macOS. Тест нескольких сцен проверяет независимые карты, частоты кадров, обновление камер и повторное открытие проекта. В отдельном пилоте перенесены 866 мешей и проверена активная камера на каждом из 417 кадров в шести планах.
 
 [Расширение Blender](addon/) · [Плагин Unreal](unreal/) · [Формат камер](camera/FORMAT.md) · [Результаты тестов](research/pilot/plugins.md) · [План разработки](PIPELINE.md) · [Обзор альтернатив](docs/comparison.ru.md)
+
+## Лицензии и авторство
+
+[Расширение Blender](addon/blender_manifest.toml) и модули Python, которые [скрипт сборки](addon/build.py) включает в его архив, распространяются под [GPL-3.0-or-later](addon/COPYING). Общей лицензии у репозитория нет. Отдельная лицензия на повторное использование плагина Unreal целиком, документации и обложки здесь не предоставляется.
+
+В [сравнительном тесте](research/camera_unreal.py) есть короткие фрагменты [Blender For UnrealEngine 4.4.8](https://github.com/xavier150/Blender-For-UnrealEngine-Addons/blob/ea415063a014ac519e9f9f80e5e7a4458b2356a2/blender_for_unrealengine/bfu_import_module/sequencer_import.py) автора Xavier Loux (BleuRaven) под [GPL-3.0-or-later](addon/COPYING). По ним тест находит строки для эксперимента с таймингом в памяти. BFU не входит в поставку плагинов.
+
+B2UE — независимый проект. Blender и Unreal Engine устанавливаются отдельно. B2UE не содержит кода движка или ресурсов Epic.

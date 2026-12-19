@@ -8,7 +8,7 @@ geometry = ui.parent / "geometry"
 target = ui.parent / "dist" / "b2ue_cameras.zip"
 target.parent.mkdir(exist_ok=True)
 with ZipFile(target, "w", ZIP_DEFLATED) as archive:
-    for source in (ui / "blender_manifest.toml", ui / "__init__.py", ui / "diagnostics.py",
+    for source in (ui / "COPYING", ui / "blender_manifest.toml", ui / "__init__.py", ui / "diagnostics.py",
                    camera / "export_blender.py", camera / "timing.py",
                    ui / "scenes.py", camera / "names.py", ui / "evaluated.py", ui / "motion.py", geometry / "export_skin.py",
                    geometry / "export_packed.py", geometry / "display_color.py"):
